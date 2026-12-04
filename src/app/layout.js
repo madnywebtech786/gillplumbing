@@ -14,8 +14,13 @@ const plexSans = IBM_Plex_Sans({
 });
 
 export const metadata = {
-  title: "Plumbing Ops",
-  description: "Internal operations tool for inquiries, bookings, job reports, and billing.",
+  title: "Gill Plumbing",
+  description: "Gill Plumbing's internal operations tool for inquiries, bookings, job reports, and billing.",
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export const viewport = {

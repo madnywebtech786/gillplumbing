@@ -47,7 +47,7 @@ export async function getAdminDashboardData() {
 
   const todaysReportIds = todaysSubmittedReports.map((report) => report._id);
 
-  const [todaysPostedTransactions, todaysPaymentTransactions, allOutstandingTransactions, recentPayments] =
+  const [todaysPostedTransactions, todaysPaymentTransactions, outstandingResult, recentPayments] =
     await Promise.all([
       LedgerTransaction.find({
         jobReportId: { $in: todaysReportIds },
@@ -57,7 +57,13 @@ export async function getAdminDashboardData() {
         type: LEDGER_TRANSACTION_TYPE.PAYMENT,
         occurredAt: { $gte: todayStart, $lte: todayEnd },
       }).lean(),
-      LedgerTransaction.find({}).lean(),
+      // Sums the whole ledger's signed deltas inside the database instead of
+      // pulling every row ever posted into app memory (this is the
+      // business's all-time outstanding balance, so the row count only
+      // grows over the life of the business - see PRODUCTION_READINESS_PLAN.md §1.1).
+      LedgerTransaction.aggregate([
+        { $group: { _id: null, total: { $sum: "$signedAmountMinor" } } },
+      ]),
       LedgerTransaction.find({ type: LEDGER_TRANSACTION_TYPE.PAYMENT })
         .sort({ occurredAt: -1 })
         .limit(5)
@@ -67,7 +73,7 @@ export async function getAdminDashboardData() {
 
   const totalBilledTodayMinor = sumSignedLedgerDeltas(todaysPostedTransactions);
   const totalCollectedTodayMinor = -sumSignedLedgerDeltas(todaysPaymentTransactions);
-  const totalOutstandingMinor = sumSignedLedgerDeltas(allOutstandingTransactions);
+  const totalOutstandingMinor = outstandingResult[0]?.total ?? 0;
 
   return {
     currencyCode: BUSINESS_CURRENCY_CODE,

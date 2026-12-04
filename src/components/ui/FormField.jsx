@@ -43,7 +43,7 @@ export const Checkbox = forwardRef(function Checkbox({ className = "", ...props 
       <input
         ref={ref}
         type="checkbox"
-        className={`peer h-4.5 w-4.5 appearance-none rounded-[5px] border border-border bg-paper-raised transition-colors checked:border-accent checked:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50 cursor-pointer ${className}`}
+        className={`peer h-4.5 w-4.5 appearance-none rounded-[5px] border border-border bg-paper-raised transition-colors checked:border-accent-button checked:bg-accent-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50 cursor-pointer ${className}`}
         {...props}
       />
       <svg

@@ -5,13 +5,26 @@ import { Table, TableHead, TableBody, TableCell, TableEmptyState } from "@/compo
 import { ClickableRow } from "@/components/ui/ClickableRow";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { FieldWrapper, Select } from "@/components/ui/FormField";
+import { Pagination } from "@/components/ui/Pagination";
 import { INQUIRY_STATUS_DISPLAY } from "@/lib/status-display";
 import { formatDateTimeInBusinessZone } from "@/lib/dates/business-time";
+import { ALL_INQUIRY_STATUSES } from "@/constants/statuses";
 import { ROLES } from "@/constants/roles";
+import { parsePaginationParams } from "@/lib/pagination";
 
-export default async function InquiriesPage() {
+export default async function InquiriesPage({ searchParams }) {
   const actor = await requireUser();
-  const inquiries = await getInquiriesListForActor(actor);
+  const params = await searchParams;
+  const { page, pageSize } = parsePaginationParams(params);
+
+  const status = params?.status || undefined;
+
+  const { inquiries, totalCount, totalPages } = await getInquiriesListForActor(actor, {
+    status,
+    page,
+    pageSize,
+  });
 
   const columns =
     actor.role === ROLES.ADMIN
@@ -34,13 +47,40 @@ export default async function InquiriesPage() {
         </Link>
       </div>
 
+      <form className="flex flex-wrap items-end gap-2">
+        <FieldWrapper label="Status" htmlFor="status">
+          <Select id="status" name="status" defaultValue={params?.status || ""}>
+            <option value="">All statuses</option>
+            {ALL_INQUIRY_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {INQUIRY_STATUS_DISPLAY[value]?.label ?? value}
+              </option>
+            ))}
+          </Select>
+        </FieldWrapper>
+        <Button type="submit" variant="secondary">
+          Filter
+        </Button>
+        {params?.status && (
+          <Link href="/inquiries">
+            <Button type="button" variant="ghost">
+              Clear
+            </Button>
+          </Link>
+        )}
+      </form>
+
       <Table>
         <TableHead columns={columns} />
         <TableBody>
           {inquiries.length === 0 ? (
             <TableEmptyState
               colSpan={columns.length}
-              message="No inquiries yet. Create one to get started."
+              message={
+                totalCount === 0 && !status
+                  ? "No inquiries yet. Create one to get started."
+                  : "No inquiries match these filters."
+              }
             />
           ) : (
             inquiries.map((inquiry) => (
@@ -48,7 +88,7 @@ export default async function InquiriesPage() {
                 <TableCell>
                   <Link
                     href={`/inquiries/${inquiry.id}`}
-                    className="font-medium hover:text-accent"
+                    className="font-medium hover:text-accent-text"
                   >
                     {inquiry.inquiryNumber}
                   </Link>
@@ -68,6 +108,14 @@ export default async function InquiriesPage() {
           )}
         </TableBody>
       </Table>
+
+      <Pagination
+        basePath="/inquiries"
+        currentParams={params}
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+      />
     </div>
   );
 }

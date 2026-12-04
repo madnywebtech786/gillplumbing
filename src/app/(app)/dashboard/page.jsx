@@ -5,13 +5,15 @@ import { Card, CardHeader, StatCard } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
+import { TodaysOverviewModal } from "@/components/dashboard/TodaysOverviewModal";
 import { ROLES } from "@/constants/roles";
 import { BOOKING_STATUS_DISPLAY, INQUIRY_STATUS_DISPLAY } from "@/lib/status-display";
 import { formatMinor } from "@/lib/money";
-import { formatDateTimeInBusinessZone } from "@/lib/dates/business-time";
+import { formatDateTimeInBusinessZone, getTodayDayKey } from "@/lib/dates/business-time";
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  const autoOpenOverview = user.lastSeenOverviewDayKey !== getTodayDayKey();
 
   return (
     <div className="flex flex-col gap-6">
@@ -22,16 +24,24 @@ export default async function DashboardPage() {
         <p className="text-sm text-ink-muted mt-1">Welcome back, {user.name}.</p>
       </div>
 
-      {user.role === ROLES.ADMIN ? <AdminDashboard /> : <EmployeeDashboard actor={user} />}
+      {user.role === ROLES.ADMIN ? (
+        <AdminDashboard autoOpenOverview={autoOpenOverview} />
+      ) : (
+        <EmployeeDashboard actor={user} autoOpenOverview={autoOpenOverview} />
+      )}
     </div>
   );
 }
 
-async function AdminDashboard() {
+async function AdminDashboard({ autoOpenOverview }) {
   const data = await getAdminDashboardData();
 
   return (
     <>
+      <div className="flex justify-end -mt-2">
+        <TodaysOverviewModal autoOpen={autoOpenOverview} role={ROLES.ADMIN} data={data} />
+      </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <StatCard label="Today's bookings" value={data.todaysBookingsCount} />
         <StatCard label="Today's completed jobs" value={data.todaysCompletedJobsCount} hint="Submitted reports" />
@@ -74,7 +84,7 @@ async function AdminDashboard() {
             <ul className="flex flex-col divide-y divide-border">
               {data.recentInquiries.map((inquiry) => (
                 <li key={inquiry.id} className="py-2 flex items-center justify-between text-sm">
-                  <Link href={`/inquiries/${inquiry.id}`} className="hover:text-accent">
+                  <Link href={`/inquiries/${inquiry.id}`} className="hover:text-accent-text">
                     {inquiry.inquiryNumber} · {inquiry.customerName}
                   </Link>
                   <Badge tone={INQUIRY_STATUS_DISPLAY[inquiry.status]?.tone}>
@@ -94,7 +104,7 @@ async function AdminDashboard() {
             <ul className="flex flex-col divide-y divide-border">
               {data.recentJobReports.map((report) => (
                 <li key={report.id} className="py-2 flex items-center justify-between text-sm">
-                  <Link href={`/daily-reports/${report.id}`} className="hover:text-accent">
+                  <Link href={`/daily-reports/${report.id}`} className="hover:text-accent-text">
                     {report.jobReportNumber} · {report.customerName}
                   </Link>
                   <span className="text-ink-muted">
@@ -130,18 +140,21 @@ async function AdminDashboard() {
   );
 }
 
-async function EmployeeDashboard({ actor }) {
+async function EmployeeDashboard({ actor, autoOpenOverview }) {
   const data = await getEmployeeDashboardData(actor);
 
   return (
     <>
-      <div className="flex flex-wrap gap-3">
-        <Link href="/inquiries/new">
-          <Button>New Inquiry</Button>
-        </Link>
-        <Link href="/daily-reports/new">
-          <Button variant="secondary">Add Job Entry</Button>
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Link href="/inquiries/new">
+            <Button>New Inquiry</Button>
+          </Link>
+          <Link href="/daily-reports/new">
+            <Button variant="secondary">Add Job Entry</Button>
+          </Link>
+        </div>
+        <TodaysOverviewModal autoOpen={autoOpenOverview} role={ROLES.EMPLOYEE} data={data} />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -159,7 +172,7 @@ async function EmployeeDashboard({ actor }) {
           <ul className="flex flex-col divide-y divide-border">
             {data.todaysBookings.map((booking) => (
               <li key={booking.id} className="py-2 flex items-center justify-between gap-4 text-sm">
-                <Link href={`/bookings/${booking.id}`} className="hover:text-accent">
+                <Link href={`/bookings/${booking.id}`} className="hover:text-accent-text">
                   {formatDateTimeInBusinessZone(booking.scheduledStartAt, "p")} · {booking.customerName} ·{" "}
                   {booking.serviceName}
                 </Link>

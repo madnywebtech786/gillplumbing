@@ -23,6 +23,15 @@ export async function connectToDatabase() {
     cached.promise = mongoose
       .connect(MONGODB_URI, {
         bufferCommands: false,
+        // Tuned for Vercel serverless (PRODUCTION_READINESS_PLAN.md §5.1):
+        // many short-lived function instances, each holding its own small
+        // pool via the global-cache pattern above, rather than one
+        // long-running process sharing one large pool. A low maxPoolSize
+        // keeps any single instance from opening more connections to
+        // MongoDB than it can ever actually use concurrently.
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 10000,
+        socketTimeoutMS: 45000,
       })
       .then((mongooseInstance) => mongooseInstance);
   }

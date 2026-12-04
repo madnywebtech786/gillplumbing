@@ -99,20 +99,11 @@ export async function getDailyReportSummaryForActor(actor, dayKey, { employeeId 
   };
 }
 
-export async function getJobReportDetailForActor(jobReportId, actor) {
-  const report = await jobReportService.getJobReportForActor(jobReportId, actor);
-  if (!report) {
-    return null;
-  }
-
-  const auditHistory =
-    actor.role === ROLES.ADMIN ? await getAuditLogForEntity(AUDIT_ENTITY_TYPE.JOB_REPORT, report._id) : [];
-
-  const transactions = await LedgerTransaction.find({ jobReportId: report._id })
-    .sort({ occurredAt: 1 })
-    .populate("recordedBy", "name")
-    .lean();
-
+// Shared by getJobReportDetailForActor and the customer balance sheet
+// (getCustomerDetailForActor in customerBalances.js) so "how do you compute
+// a job's billed/collected/outstanding and ledger rows" has one source of
+// truth instead of being duplicated per caller.
+export function computeJobReportFinancials(report, transactions) {
   const balanceMinor = sumSignedLedgerDeltas(transactions);
   const collectedMinor = -sumSignedLedgerDeltas(
     transactions.filter((tx) => tx.type === LEDGER_TRANSACTION_TYPE.PAYMENT)
@@ -129,7 +120,6 @@ export async function getJobReportDetailForActor(jobReportId, actor) {
     balanceMinor,
     collectedMinor,
     billedMinor,
-    auditHistory,
     ledger: transactions.map((tx) => ({
       id: tx._id.toString(),
       transactionNumber: tx.transactionNumber,
@@ -146,5 +136,25 @@ export async function getJobReportDetailForActor(jobReportId, actor) {
         (other) => other.reversesTransactionId?.toString() === tx._id.toString()
       ),
     })),
+  };
+}
+
+export async function getJobReportDetailForActor(jobReportId, actor) {
+  const report = await jobReportService.getJobReportForActor(jobReportId, actor);
+  if (!report) {
+    return null;
+  }
+
+  const auditHistory =
+    actor.role === ROLES.ADMIN ? await getAuditLogForEntity(AUDIT_ENTITY_TYPE.JOB_REPORT, report._id) : [];
+
+  const transactions = await LedgerTransaction.find({ jobReportId: report._id })
+    .sort({ occurredAt: 1 })
+    .populate("recordedBy", "name")
+    .lean();
+
+  return {
+    ...computeJobReportFinancials(report, transactions),
+    auditHistory,
   };
 }

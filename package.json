@@ -8,6 +8,7 @@
     "start": "next start",
     "bootstrap-admin": "node scripts/bootstrap-admin.js",
     "seed": "node scripts/seed.js",
+    "reconcile-balances": "node scripts/run-with-aliases.mjs scripts/reconcile-customer-balances.mjs",
     "test": "vitest run"
   },
   "dependencies": {

@@ -8,6 +8,11 @@ export const addPaymentSchema = z.object({
   note: z.string().trim().optional().or(z.literal("")),
 });
 
+export const addChargeSchema = z.object({
+  amount: z.string().trim().min(1, "Amount is required"),
+  description: z.string().trim().min(3, "A description is required (e.g. what extra work was done)"),
+});
+
 export const addAdjustmentSchema = z.object({
   newBilledAmount: z.string().trim().min(1, "New billed amount is required"),
   reason: z.string().trim().min(3, "A reason is required for an adjustment"),

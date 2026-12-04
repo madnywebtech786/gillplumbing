@@ -10,10 +10,10 @@ import { addPaymentAction } from "@/server/actions/ledger";
 import { ALL_PAYMENT_METHODS } from "@/constants/payment-methods";
 import { formatMinor } from "@/lib/money";
 
-export function AddPaymentDialog({ jobReportId, outstandingBalanceMinor, currencyCode }) {
+export function AddPaymentDialog({ jobReportId, customerKey, outstandingBalanceMinor, currencyCode }) {
   const [open, setOpen] = useState(false);
   const formRef = useRef(null);
-  const boundAction = addPaymentAction.bind(null, jobReportId);
+  const boundAction = addPaymentAction.bind(null, jobReportId, customerKey);
   const [state, action] = useActionState(boundAction, undefined);
 
   if (state?.success && open) {

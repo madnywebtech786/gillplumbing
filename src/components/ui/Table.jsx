@@ -13,7 +13,7 @@ export function TableHead({ columns }) {
         {columns.map((column) => (
           <th
             key={column}
-            className="px-4 py-3 text-left font-medium text-ink-muted"
+            className="px-4 py-3 text-left font-medium text-brand-red"
           >
             {column}
           </th>

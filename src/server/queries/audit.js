@@ -1,6 +1,7 @@
 import "server-only";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import AuditLog from "@/models/AuditLog";
+import { paginate } from "@/lib/pagination";
 
 function serializeAuditEntry(entry) {
   return {
@@ -15,7 +16,15 @@ function serializeAuditEntry(entry) {
   };
 }
 
-export async function listAuditLogForActor({ entityType, action, actorUserId, startDate, endDate } = {}) {
+export async function listAuditLogForActor({
+  entityType,
+  action,
+  actorUserId,
+  startDate,
+  endDate,
+  page,
+  pageSize,
+} = {}) {
   await connectToDatabase();
 
   const query = {};
@@ -28,13 +37,14 @@ export async function listAuditLogForActor({ entityType, action, actorUserId, st
     if (endDate) query.createdAt.$lte = endDate;
   }
 
-  const entries = await AuditLog.find(query)
-    .sort({ createdAt: -1 })
-    .limit(200)
-    .populate("actorUserId", "name")
-    .lean();
+  const { items, totalCount, totalPages } = await paginate(AuditLog, query, {
+    sort: { createdAt: -1 },
+    skip: (page - 1) * pageSize,
+    limit: pageSize,
+    populate: [["actorUserId", "name"]],
+  });
 
-  return entries.map(serializeAuditEntry);
+  return { entries: items.map(serializeAuditEntry), totalCount, totalPages };
 }
 
 export async function listRecentAuditActivityForUser(actorUserId, limit = 20) {

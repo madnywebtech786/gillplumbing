@@ -33,7 +33,7 @@ export default async function EmployeesPage() {
             employees.map((employee) => (
               <ClickableRow key={employee.id} href={`/employees/${employee.id}`}>
                 <TableCell>
-                  <Link href={`/employees/${employee.id}`} className="font-medium hover:text-accent">
+                  <Link href={`/employees/${employee.id}`} className="font-medium hover:text-accent-text">
                     {employee.name}
                   </Link>
                 </TableCell>

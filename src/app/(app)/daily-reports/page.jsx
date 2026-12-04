@@ -148,7 +148,7 @@ function JobReportsTable({ reports, showEmployee = false }) {
           reports.map((report) => (
             <ClickableRow key={report.id} href={`/daily-reports/${report.id}`}>
               <TableCell>
-                <Link href={`/daily-reports/${report.id}`} className="font-medium hover:text-accent">
+                <Link href={`/daily-reports/${report.id}`} className="font-medium hover:text-accent-text">
                   {report.jobReportNumber}
                 </Link>
               </TableCell>

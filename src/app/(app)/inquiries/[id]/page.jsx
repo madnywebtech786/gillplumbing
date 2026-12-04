@@ -58,7 +58,7 @@ export default async function InquiryDetailPage({ params }) {
             This inquiry was converted.{" "}
             <Link
               href={`/bookings/${inquiry.convertedBookingId}`}
-              className="font-medium text-accent hover:underline"
+              className="font-medium text-accent-text hover:underline"
             >
               View booking →
             </Link>

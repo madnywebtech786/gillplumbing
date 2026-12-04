@@ -1,67 +1,123 @@
 @import "tailwindcss";
 
 :root {
-  --color-paper: #f7f4ef;
+  --color-paper: #f4f7fb;
   --color-paper-raised: #ffffff;
-  --color-ink: #1a1815;
-  --color-ink-muted: #6b6358;
-  --color-border: #e4dfd5;
+  --color-ink: #16214a;
+  --color-ink-muted: #5b6690;
+  --color-border: #dde4f0;
 
-  --color-accent: #b5542c;
-  --color-accent-hover: #9c4522;
-  --color-accent-soft: #f3e2d8;
+  /* Client-specified brand colors (exact hex given). Headings get their own
+     navy, separate from the button/active blue - the two used to be the
+     same token, but the client wants a different color for each, so they
+     can no longer share one variable. */
+  --color-heading: #2E3A97;
 
-  --color-success: #4d7c58;
-  --color-success-soft: #e3ece4;
+  /* Client-specified blue (#02AFEF exactly), used as-is for fills, borders,
+     focus rings, and accent bars - every place the color is a background,
+     line, or border, not the text itself. Two darker shades of this SAME
+     hue exist only because #02AFEF itself fails WCAG AA contrast (verified
+     by calculation) in two specific roles:
+       --color-accent-button: white button text on #02AFEF directly only
+         hits 2.51:1 (needs 4.5:1) - used for filled button backgrounds only.
+       --color-accent-text: #02AFEF as the text/foreground color itself
+         (badge text, active link text, selected-option text) only hits
+         2.3-2.5:1 across the backgrounds it needs to sit on - used
+         anywhere the blue IS the text, not a fill behind other text. */
+  --color-accent: #02AFEF;
+  --color-accent-hover: #0289BD;
+  --color-accent-soft: #DCF3FC;
+  --color-accent-button: #017da9;
+  --color-accent-button-hover: #015d7d;
+  --color-accent-text: #026f97;
+
+  --color-success: #2f7a4f;
+  --color-success-soft: #e1f0e6;
   --color-warning: #a3791f;
   --color-warning-soft: #f3ecd9;
-  --color-danger: #a13f32;
-  --color-danger-soft: #f2e0dc;
-  --color-info: #3e6f8c;
-  --color-info-soft: #e1ebf0;
+  /* Client-specified red, unified for both label/brand use and error/danger
+     use per explicit client choice - both concepts intentionally share one
+     red now. */
+  --color-danger: #B31F24;
+  --color-danger-soft: #f6dcdd;
+  /* Same hue as --color-accent, same text-safe shade as --color-accent-text
+     - --color-info is always used as badge/status TEXT (Badge.jsx's
+       "bg-info-soft text-info"), never as a fill, so it needs the darker
+     shade for the same reason, not the bright #02AFEF (3.44:1, fails). */
+  --color-info: #026f97;
+  --color-info-soft: #DCF3FC;
+
+  --color-brand-red: #B31F24;
+  --color-brand-red-soft: #f6dcdd;
 }
 
 :root[data-theme="dark"] {
-  --color-paper: #1c1917;
-  --color-paper-raised: #262220;
-  --color-ink: #f2ede4;
-  --color-ink-muted: #a89d8d;
-  --color-border: #3a3430;
+  --color-paper: #10172f;
+  --color-paper-raised: #1a2347;
+  --color-ink: #eef1fb;
+  --color-ink-muted: #9aa5cc;
+  --color-border: #2c3768;
 
-  --color-accent: #d97a4e;
-  --color-accent-hover: #e8926a;
-  --color-accent-soft: #3a2a22;
+  /* Lighter step of the client's navy, for dark-background text contrast -
+     same reasoning as --color-ink's dark value being light, not dark. */
+  --color-heading: #7681d5;
 
-  --color-success: #7fae8a;
-  --color-success-soft: #273229;
+  /* Dark mode's base --color-accent is already a LIGHT shade (by the same
+     "dark-mode base colors are light" convention as --color-ink), so it's
+     already text-safe here - no separate --color-accent-text needed in
+     dark mode, unlike light mode where the client's exact #02AFEF is too
+     bright to serve as text. --color-accent-button still needs its own
+     darker shade for white-button-text contrast, verified by calculation. */
+  --color-accent: #35c8fd;
+  --color-accent-hover: #5bc4f0;
+  --color-accent-soft: #163649;
+  --color-accent-button: #0277a2;
+  --color-accent-button-hover: #015d7d;
+  --color-accent-text: var(--color-accent);
+
+  --color-success: #7fc49a;
+  --color-success-soft: #1e3328;
   --color-warning: #c9a04a;
   --color-warning-soft: #332c1d;
-  --color-danger: #d1766a;
-  --color-danger-soft: #332421;
-  --color-info: #7fa9c4;
-  --color-info-soft: #22303a;
+  /* Lighter step of the client's red, for dark-background contrast. Unified
+     with brand-red per the same explicit client choice as light mode. */
+  --color-danger: #e4676b;
+  --color-danger-soft: #3a2024;
+  --color-info: #5bc4f0;
+  --color-info-soft: #163649;
+
+  --color-brand-red: #e4676b;
+  --color-brand-red-soft: #3a2024;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-paper: #1c1917;
-    --color-paper-raised: #262220;
-    --color-ink: #f2ede4;
-    --color-ink-muted: #a89d8d;
-    --color-border: #3a3430;
+    --color-paper: #10172f;
+    --color-paper-raised: #1a2347;
+    --color-ink: #eef1fb;
+    --color-ink-muted: #9aa5cc;
+    --color-border: #2c3768;
 
-    --color-accent: #d97a4e;
-    --color-accent-hover: #e8926a;
-    --color-accent-soft: #3a2a22;
+    --color-heading: #7681d5;
 
-    --color-success: #7fae8a;
-    --color-success-soft: #273229;
+    --color-accent: #35c8fd;
+    --color-accent-hover: #5bc4f0;
+    --color-accent-soft: #163649;
+    --color-accent-button: #0277a2;
+    --color-accent-button-hover: #015d7d;
+    --color-accent-text: var(--color-accent);
+
+    --color-success: #7fc49a;
+    --color-success-soft: #1e3328;
     --color-warning: #c9a04a;
     --color-warning-soft: #332c1d;
-    --color-danger: #d1766a;
-    --color-danger-soft: #332421;
-    --color-info: #7fa9c4;
-    --color-info-soft: #22303a;
+    --color-danger: #e4676b;
+    --color-danger-soft: #3a2024;
+    --color-info: #5bc4f0;
+    --color-info-soft: #163649;
+
+    --color-brand-red: #e4676b;
+    --color-brand-red-soft: #3a2024;
   }
 }
 
@@ -71,9 +127,13 @@
   --color-ink: var(--color-ink);
   --color-ink-muted: var(--color-ink-muted);
   --color-border: var(--color-border);
+  --color-heading: var(--color-heading);
   --color-accent: var(--color-accent);
   --color-accent-hover: var(--color-accent-hover);
   --color-accent-soft: var(--color-accent-soft);
+  --color-accent-button: var(--color-accent-button);
+  --color-accent-button-hover: var(--color-accent-button-hover);
+  --color-accent-text: var(--color-accent-text);
   --color-success: var(--color-success);
   --color-success-soft: var(--color-success-soft);
   --color-warning: var(--color-warning);
@@ -82,9 +142,32 @@
   --color-danger-soft: var(--color-danger-soft);
   --color-info: var(--color-info);
   --color-info-soft: var(--color-info-soft);
+  --color-brand-red: var(--color-brand-red);
+  --color-brand-red-soft: var(--color-brand-red-soft);
 
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+
+  /* Site-wide type scale bump (one step up from Tailwind's defaults at every
+     size), so every text-xs/text-sm/text-2xl/etc. utility already used
+     across the app grows without per-component edits. Line-heights keep
+     their original ratio to the size they pair with. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.25 / 0.8125);
+  --text-sm: 1rem;
+  --text-sm--line-height: calc(1.5 / 1);
+  --text-base: 1.125rem;
+  --text-base--line-height: calc(1.75 / 1.125);
+  --text-lg: 1.25rem;
+  --text-lg--line-height: calc(1.875 / 1.25);
+  --text-xl: 1.375rem;
+  --text-xl--line-height: calc(1.875 / 1.375);
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: calc(2.25 / 1.75);
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: calc(2.5 / 2.125);
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: calc(2.75 / 2.5);
 }
 
 body {
@@ -97,8 +180,30 @@ h1, h2, h3, .font-display {
   font-family: var(--font-display), serif;
 }
 
-/* FullCalendar theme override to match the Field Ledger palette instead of
-   its default blue theme (spec 20: consistent visual language). */
+/* Brand-color pass: headings in the client's navy, field/stat labels in the
+   client's red - applied globally so every page stays consistent without
+   per-component edits. */
+/* !important is deliberate here: every page heading in the app hardcodes a
+   Tailwind text-ink utility class (e.g. <h1 className="... text-ink">),
+   which otherwise wins on specificity over this bare-element rule. Fixing
+   that by editing every page individually (19 files, same pattern) would
+   be exactly the kind of repetitive, drift-prone change this avoids - one
+   rule here keeps every heading consistently on-brand. */
+h1, h2, h3 {
+  color: var(--color-heading) !important;
+}
+
+/* Same specificity issue as the heading rule above: every dt in the app
+   hardcodes a text-ink-muted utility class, which otherwise wins over this
+   bare-element rule. */
+dl dt {
+  color: var(--color-brand-red) !important;
+  font-weight: 500;
+}
+
+/* FullCalendar theme override to match the app's own theme variables
+   instead of its hardcoded default blue theme (spec 20: consistent visual
+   language). */
 .calendar-shell {
   --fc-border-color: var(--color-border);
   --fc-page-bg-color: var(--color-paper-raised);

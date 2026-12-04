@@ -16,6 +16,13 @@ const UserSchema = new mongoose.Schema(
     role: { type: String, enum: ALL_ROLES, required: true, default: ROLES.EMPLOYEE },
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
+    // Day key (e.g. "2026-12-04") of the last time this user dismissed the
+    // Today's Overview dashboard modal - compared against getTodayDayKey()
+    // to decide whether to auto-open it again. A day key, not a Date,
+    // because the comparison that matters is "same business day," matching
+    // JobReport.workDate's same reasoning (spec 13.1 timezone-boundary
+    // handling).
+    lastSeenOverviewDayKey: { type: String },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }

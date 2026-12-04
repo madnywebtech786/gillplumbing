@@ -9,9 +9,17 @@ import {
   setEmployeeActiveStatus,
   updateEmployeeProfile,
 } from "@/server/services/employeeService";
+import { checkSensitiveActionRateLimit } from "@/server/services/rateLimitService";
+
+const RATE_LIMIT_ERROR = "Too many requests. Please wait a few minutes and try again.";
 
 export async function createEmployeeAction(_prevState, formData) {
   const admin = await requireAdmin();
+
+  const rateLimit = await checkSensitiveActionRateLimit("createEmployee", admin.id);
+  if (!rateLimit.allowed) {
+    return { error: RATE_LIMIT_ERROR };
+  }
 
   const validatedFields = createEmployeeSchema.safeParse({
     name: formData.get("name"),
@@ -36,6 +44,12 @@ export async function createEmployeeAction(_prevState, formData) {
 
 export async function deactivateEmployeeAction(employeeId) {
   const admin = await requireAdmin();
+
+  const rateLimit = await checkSensitiveActionRateLimit("employeeStatus", admin.id);
+  if (!rateLimit.allowed) {
+    throw new Error(RATE_LIMIT_ERROR);
+  }
+
   await setEmployeeActiveStatus(employeeId, false, admin);
   revalidatePath("/employees");
   revalidatePath(`/employees/${employeeId}`);
@@ -43,6 +57,12 @@ export async function deactivateEmployeeAction(employeeId) {
 
 export async function reactivateEmployeeAction(employeeId) {
   const admin = await requireAdmin();
+
+  const rateLimit = await checkSensitiveActionRateLimit("employeeStatus", admin.id);
+  if (!rateLimit.allowed) {
+    throw new Error(RATE_LIMIT_ERROR);
+  }
+
   await setEmployeeActiveStatus(employeeId, true, admin);
   revalidatePath("/employees");
   revalidatePath(`/employees/${employeeId}`);
@@ -50,6 +70,11 @@ export async function reactivateEmployeeAction(employeeId) {
 
 export async function updateEmployeeAction(employeeId, _prevState, formData) {
   const admin = await requireAdmin();
+
+  const rateLimit = await checkSensitiveActionRateLimit("updateEmployee", admin.id);
+  if (!rateLimit.allowed) {
+    return { error: RATE_LIMIT_ERROR };
+  }
 
   const validatedFields = updateEmployeeSchema.safeParse({
     name: formData.get("name"),

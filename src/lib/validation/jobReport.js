@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ALL_JOB_REPORT_SOURCES } from "@/constants/statuses";
 import { ALL_PAYMENT_METHODS } from "@/constants/payment-methods";
+import { ALL_SERVICE_NAMES } from "@/constants/services";
 
 // Covers both "save as draft" and "create and submit" - draft saves are
 // intentionally lenient (spec 7.2: a draft is work-in-progress, not an
@@ -16,7 +17,7 @@ export const jobReportSchema = z
     customerEmail: z.string().trim().optional().or(z.literal("")),
     addressLine1: z.string().trim().optional().or(z.literal("")),
     addressCity: z.string().trim().optional().or(z.literal("")),
-    serviceSnapshot: z.string().trim().min(2, "Service is required"),
+    serviceSnapshot: z.enum(ALL_SERVICE_NAMES, "Select a valid service"),
     workDate: z.string().trim().min(1, "Work date is required"),
     workSummary: z.string().trim().optional().or(z.literal("")),
     internalNotes: z.string().trim().optional().or(z.literal("")),

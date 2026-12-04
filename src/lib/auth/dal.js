@@ -27,6 +27,7 @@ export const getCurrentUser = cache(async function getCurrentUser() {
     name: user.name,
     email: user.email,
     role: user.role,
+    lastSeenOverviewDayKey: user.lastSeenOverviewDayKey ?? null,
   };
 });
 

@@ -8,9 +8,9 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ErrorState } from "@/components/ui/States";
 import { recordRefundAction } from "@/server/actions/ledger";
 
-export function RecordRefundDialog({ jobReportId }) {
+export function RecordRefundDialog({ jobReportId, customerKey }) {
   const [open, setOpen] = useState(false);
-  const boundAction = recordRefundAction.bind(null, jobReportId);
+  const boundAction = recordRefundAction.bind(null, jobReportId, customerKey);
   const [state, action] = useActionState(boundAction, undefined);
 
   if (state?.success && open) {

@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 
 const VARIANT_CLASSES = {
   primary:
-    "bg-accent text-white hover:bg-accent-hover disabled:opacity-50",
+    "bg-accent-button text-white hover:bg-accent-button-hover disabled:opacity-50",
   secondary:
     "bg-transparent text-ink border border-border hover:bg-paper-raised disabled:opacity-50",
   danger:

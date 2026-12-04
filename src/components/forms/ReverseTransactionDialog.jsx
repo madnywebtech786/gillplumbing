@@ -8,9 +8,9 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ErrorState } from "@/components/ui/States";
 import { reverseTransactionAction } from "@/server/actions/ledger";
 
-export function ReverseTransactionDialog({ transactionId, jobReportId }) {
+export function ReverseTransactionDialog({ transactionId, jobReportId, customerKey }) {
   const [open, setOpen] = useState(false);
-  const boundAction = reverseTransactionAction.bind(null, transactionId, jobReportId);
+  const boundAction = reverseTransactionAction.bind(null, transactionId, jobReportId, customerKey);
   const [state, action] = useActionState(boundAction, undefined);
 
   if (state?.success && open) {

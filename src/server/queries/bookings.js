@@ -4,8 +4,9 @@ import Booking from "@/models/Booking";
 import Inquiry from "@/models/Inquiry";
 import { ROLES } from "@/constants/roles";
 import { BOOKING_STATUS } from "@/constants/statuses";
+import { paginate } from "@/lib/pagination";
 
-function serializeBooking(booking) {
+export function serializeBooking(booking) {
   return {
     id: booking._id.toString(),
     bookingNumber: booking.bookingNumber,
@@ -33,6 +34,13 @@ function serializeBooking(booking) {
 
 // Employees can view all bookings, not only ones assigned to them (spec
 // 4.1/4.2/8.5/8.7). The employeeId filter is an admin-only narrowing option.
+//
+// Used by the booking-picker dropdown on the job report forms (daily-reports
+// new/edit), which need the open-ended "pick any booking" set rather than a
+// single page of it - kept separate from getPaginatedBookingsListForActor
+// below so the /bookings list page's pagination never caps what a form
+// picker can offer. Still bounded at 200 (unlikely to ever bind on a form
+// dropdown; a true picker UI with search would be the fix if it ever does).
 export async function getBookingsListForActor(actor, { status, employeeId } = {}) {
   await connectToDatabase();
 
@@ -52,6 +60,34 @@ export async function getBookingsListForActor(actor, { status, employeeId } = {}
     .lean();
 
   return bookings.map(serializeBooking);
+}
+
+// Real pagination for the /bookings list page (PRODUCTION_READINESS_PLAN.md
+// §2.1) - a distinct function from getBookingsListForActor above so the
+// list page's page/pageSize never affects the booking-picker form dropdowns
+// that reuse the un-paginated function.
+export async function getPaginatedBookingsListForActor(actor, { status, employeeId, page, pageSize }) {
+  await connectToDatabase();
+
+  const query = {};
+  if (actor.role === ROLES.ADMIN && employeeId) {
+    query.assignedEmployeeIds = employeeId;
+  }
+  if (status) {
+    query.status = status;
+  }
+
+  const { items, totalCount, totalPages } = await paginate(Booking, query, {
+    sort: { scheduledStartAt: -1 },
+    skip: (page - 1) * pageSize,
+    limit: pageSize,
+    populate: [
+      ["assignedEmployeeIds", "name"],
+      ["createdBy", "name"],
+    ],
+  });
+
+  return { bookings: items.map(serializeBooking), totalCount, totalPages };
 }
 
 // Date-range lookup for the calendar UI, which requests whatever window the

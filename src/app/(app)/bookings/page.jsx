@@ -1,17 +1,31 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/dal";
-import { getBookingsListForActor } from "@/server/queries/bookings";
+import { getPaginatedBookingsListForActor } from "@/server/queries/bookings";
+import { getActiveEmployeesForAssignment } from "@/server/queries/employees";
 import { Table, TableHead, TableBody, TableCell, TableEmptyState } from "@/components/ui/Table";
 import { ClickableRow } from "@/components/ui/ClickableRow";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { FieldWrapper, Select } from "@/components/ui/FormField";
+import { Pagination } from "@/components/ui/Pagination";
 import { BOOKING_STATUS_DISPLAY } from "@/lib/status-display";
 import { formatDateTimeInBusinessZone } from "@/lib/dates/business-time";
+import { ALL_BOOKING_STATUSES } from "@/constants/statuses";
 import { ROLES } from "@/constants/roles";
+import { parsePaginationParams } from "@/lib/pagination";
 
-export default async function BookingsPage() {
+export default async function BookingsPage({ searchParams }) {
   const actor = await requireUser();
-  const bookings = await getBookingsListForActor(actor);
+  const params = await searchParams;
+  const { page, pageSize } = parsePaginationParams(params);
+
+  const status = params?.status || undefined;
+  const employeeId = actor.role === ROLES.ADMIN ? params?.employeeId || undefined : undefined;
+
+  const [{ bookings, totalCount, totalPages }, employees] = await Promise.all([
+    getPaginatedBookingsListForActor(actor, { status, employeeId, page, pageSize }),
+    actor.role === ROLES.ADMIN ? getActiveEmployeesForAssignment() : Promise.resolve([]),
+  ]);
 
   const columns =
     actor.role === ROLES.ADMIN
@@ -39,13 +53,52 @@ export default async function BookingsPage() {
         </div>
       </div>
 
+      <form className="flex flex-wrap items-end gap-2">
+        <FieldWrapper label="Status" htmlFor="status">
+          <Select id="status" name="status" defaultValue={params?.status || ""}>
+            <option value="">All statuses</option>
+            {ALL_BOOKING_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {BOOKING_STATUS_DISPLAY[value]?.label ?? value}
+              </option>
+            ))}
+          </Select>
+        </FieldWrapper>
+        {actor.role === ROLES.ADMIN && (
+          <FieldWrapper label="Assigned employee" htmlFor="employeeId">
+            <Select id="employeeId" name="employeeId" defaultValue={params?.employeeId || ""}>
+              <option value="">All employees</option>
+              {employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.name}
+                </option>
+              ))}
+            </Select>
+          </FieldWrapper>
+        )}
+        <Button type="submit" variant="secondary">
+          Filter
+        </Button>
+        {(params?.status || params?.employeeId) && (
+          <Link href="/bookings">
+            <Button type="button" variant="ghost">
+              Clear
+            </Button>
+          </Link>
+        )}
+      </form>
+
       <Table>
         <TableHead columns={columns} />
         <TableBody>
           {bookings.length === 0 ? (
             <TableEmptyState
               colSpan={columns.length}
-              message="No bookings yet. Create one, or convert an inquiry."
+              message={
+                totalCount === 0 && !status && !employeeId
+                  ? "No bookings yet. Create one, or convert an inquiry."
+                  : "No bookings match these filters."
+              }
             />
           ) : (
             bookings.map((booking) => (
@@ -53,7 +106,7 @@ export default async function BookingsPage() {
                 <TableCell>
                   <Link
                     href={`/bookings/${booking.id}`}
-                    className="font-medium hover:text-accent"
+                    className="font-medium hover:text-accent-text"
                   >
                     {booking.bookingNumber}
                   </Link>
@@ -80,6 +133,14 @@ export default async function BookingsPage() {
           )}
         </TableBody>
       </Table>
+
+      <Pagination
+        basePath="/bookings"
+        currentParams={params}
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+      />
     </div>
   );
 }

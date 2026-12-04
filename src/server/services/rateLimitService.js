@@ -68,3 +68,24 @@ export async function checkRateLimit(scope, key, { maxAttempts, windowSeconds })
     retryAfterSeconds,
   };
 }
+
+// Window for sensitive authenticated-admin actions (ledger mutations,
+// employee account changes - PRODUCTION_READINESS_PLAN.md §7.1). Wider
+// than login's (10/15min) because these are legitimate actions a real
+// admin can trigger in a deliberate burst (e.g. processing several
+// payments back-to-back, or onboarding a few employees in one sitting);
+// the point is to bound a compromised session's blast radius, not to
+// throttle ordinary admin work.
+const SENSITIVE_ACTION_RATE_LIMIT = { maxAttempts: 30, windowSeconds: 5 * 60 };
+
+// Shared guard for every admin Server Action that performs a
+// high-consequence write (ledger mutation or employee account change).
+// Keyed by actor.id rather than IP/email (unlike login's limiter) - the
+// threat model here is a compromised or malicious *authenticated* session,
+// not a pre-auth guesser, so the identity to bound is the account, not the
+// network source. Returns the same shape as checkRateLimit; callers check
+// `.allowed` and return their own user-facing error, matching every other
+// action's existing error-return convention rather than throwing.
+export async function checkSensitiveActionRateLimit(scope, actorId) {
+  return checkRateLimit(`sensitive-action:${scope}`, actorId, SENSITIVE_ACTION_RATE_LIMIT);
+}

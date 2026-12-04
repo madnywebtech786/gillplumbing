@@ -11,6 +11,7 @@ import { saveOrSubmitJobReportAction, updateJobReportDraftAction } from "@/serve
 import { getTodayDayKey } from "@/lib/dates/business-time";
 import { JOB_REPORT_SOURCE } from "@/constants/statuses";
 import { ALL_PAYMENT_METHODS } from "@/constants/payment-methods";
+import { SERVICE_CATEGORIES } from "@/constants/services";
 
 function minorToDecimalString(amountMinor) {
   if (!amountMinor) return "";
@@ -65,7 +66,7 @@ export function NewJobReportForm({ bookings, report }) {
               key={option.value}
               className={`cursor-pointer px-3 py-1.5 font-medium transition-colors ${
                 source === option.value
-                  ? "bg-accent text-white shadow-sm"
+                  ? "bg-accent-button text-white shadow-sm"
                   : "bg-paper-raised text-ink-muted hover:text-ink"
               }`}
             >
@@ -141,13 +142,25 @@ export function NewJobReportForm({ bookings, report }) {
       )}
 
       <FieldWrapper label="Service performed" htmlFor="serviceSnapshot">
-        <Input
+        <Select
           id="serviceSnapshot"
           name="serviceSnapshot"
-          placeholder="e.g. Drain cleaning"
-          defaultValue={fields?.serviceSnapshot ?? report?.serviceSnapshot ?? ""}
           required
-        />
+          defaultValue={fields?.serviceSnapshot ?? report?.serviceSnapshot ?? ""}
+        >
+          <option value="" disabled>
+            Select a service
+          </option>
+          {SERVICE_CATEGORIES.map((category) => (
+            <optgroup key={category.label} label={category.label}>
+              {category.services.map((service) => (
+                <option key={service} value={service}>
+                  {service}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Select>
       </FieldWrapper>
 
       <FieldWrapper label="Work date" htmlFor="workDate">

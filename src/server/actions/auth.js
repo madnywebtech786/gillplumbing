@@ -5,6 +5,10 @@ import { loginSchema } from "@/lib/validation/auth";
 import { authenticateWithCredentials } from "@/server/services/authService";
 import { createSessionCookie, deleteSessionCookie } from "@/lib/auth/session";
 import { checkRateLimit, getClientIp } from "@/server/services/rateLimitService";
+import { requireUser } from "@/lib/auth/dal";
+import { connectToDatabase } from "@/lib/db/mongoose";
+import User from "@/models/User";
+import { getTodayDayKey } from "@/lib/dates/business-time";
 
 // Rate-limited by both IP and email (spec 15.4): IP limiting slows a single
 // source hammering many accounts; email limiting slows distributed attempts
@@ -55,4 +59,14 @@ export async function loginAction(_prevState, formData) {
 export async function logoutAction() {
   await deleteSessionCookie();
   redirect("/login");
+}
+
+// Marks the Today's Overview dashboard modal as seen for today, so it won't
+// auto-open again until the next business day. Not an audited action - a
+// dismissed UI popup isn't a business event (spec 14.1's audit list is
+// operational/financial actions), just stored user-preference state.
+export async function markOverviewSeenAction() {
+  const user = await requireUser();
+  await connectToDatabase();
+  await User.findByIdAndUpdate(user.id, { lastSeenOverviewDayKey: getTodayDayKey() });
 }

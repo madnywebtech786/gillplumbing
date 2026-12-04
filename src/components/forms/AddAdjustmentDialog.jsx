@@ -8,9 +8,9 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ErrorState } from "@/components/ui/States";
 import { addAdjustmentAction } from "@/server/actions/ledger";
 
-export function AddAdjustmentDialog({ jobReportId }) {
+export function AddAdjustmentDialog({ jobReportId, customerKey }) {
   const [open, setOpen] = useState(false);
-  const boundAction = addAdjustmentAction.bind(null, jobReportId);
+  const boundAction = addAdjustmentAction.bind(null, jobReportId, customerKey);
   const [state, action] = useActionState(boundAction, undefined);
 
   if (state?.success && open) {

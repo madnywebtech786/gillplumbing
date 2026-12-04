@@ -45,6 +45,7 @@ export const AUDIT_ACTION_DISPLAY = {
   JOB_REPORT_SUBMITTED: { label: "Job report submitted", tone: "success" },
   JOB_REPORT_VOIDED: { label: "Job report voided", tone: "danger" },
   PAYMENT_RECORDED: { label: "Payment recorded", tone: "success" },
+  CHARGE_ADDED: { label: "Extra charge added", tone: "info" },
   REFUND_RECORDED: { label: "Refund recorded", tone: "warning" },
   ADJUSTMENT_POSTED: { label: "Adjustment posted", tone: "accent" },
   TRANSACTION_REVERSED: { label: "Transaction reversed", tone: "danger" },

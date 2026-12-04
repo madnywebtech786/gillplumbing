@@ -1,6 +1,6 @@
 const TONE_CLASSES = {
   neutral: "bg-paper-raised text-ink-muted border border-border",
-  accent: "bg-accent-soft text-accent",
+  accent: "bg-accent-soft text-accent-text",
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",

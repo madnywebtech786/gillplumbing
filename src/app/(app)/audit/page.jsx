@@ -5,22 +5,27 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, Select } from "@/components/ui/FormField";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { Pagination } from "@/components/ui/Pagination";
 import { AUDIT_ACTION_DISPLAY, AUDIT_ENTITY_TYPE_DISPLAY } from "@/lib/status-display";
 import { formatDateTimeInBusinessZone } from "@/lib/dates/business-time";
 import { ALL_AUDIT_ACTIONS, ALL_AUDIT_ENTITY_TYPES } from "@/constants/statuses";
+import { parsePaginationParams } from "@/lib/pagination";
 
 export default async function AuditLogPage({ searchParams }) {
   await requireAdmin();
   const params = await searchParams;
+  const { page, pageSize } = parsePaginationParams(params);
 
   const startDate = params?.startDate ? new Date(`${params.startDate}T00:00:00Z`) : undefined;
   const endDate = params?.endDate ? new Date(`${params.endDate}T23:59:59Z`) : undefined;
 
-  const entries = await listAuditLogForActor({
+  const { entries, totalCount, totalPages } = await listAuditLogForActor({
     entityType: params?.entityType || undefined,
     action: params?.action || undefined,
     startDate,
     endDate,
+    page,
+    pageSize,
   });
 
   const columns = ["Date", "Action", "Entity", "Summary", "Actor"];
@@ -88,6 +93,14 @@ export default async function AuditLogPage({ searchParams }) {
           )}
         </TableBody>
       </Table>
+
+      <Pagination
+        basePath="/audit"
+        currentParams={params}
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+      />
     </div>
   );
 }

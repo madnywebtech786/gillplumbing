@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import LedgerTransaction from "@/models/LedgerTransaction";
 import JobReport from "@/models/JobReport";
+import Customer from "@/models/Customer";
 import { nextReferenceNumber } from "@/lib/numbering";
 import { parseDecimalToMinor, subtractMinor, sumSignedLedgerDeltas, formatMinor } from "@/lib/money";
 import { recordAuditEvent } from "@/server/services/auditService";
@@ -17,6 +18,20 @@ function assertAdmin(actor) {
   if (actor.role !== ROLES.ADMIN) {
     throw new Error("Forbidden: admin access required");
   }
+}
+
+// Keeps Customer.cachedBalanceMinor (PRODUCTION_READINESS_PLAN.md §1.3
+// option (b)) in step with every ledger write, inside the same session the
+// write itself runs in - so the cache can never observe a transaction that
+// later rolls back. A customer-less job (snapshot-key grouping, see
+// customerBalances.js) has no Customer document to update against, so this
+// is a no-op for it; that path never reaches here today since
+// findOrCreateCustomerByPhone always links a real Customer.
+async function applyCustomerBalanceDelta(customerId, deltaMinor, session) {
+  if (!customerId || deltaMinor === 0) {
+    return;
+  }
+  await Customer.updateOne({ _id: customerId }, { $inc: { cachedBalanceMinor: deltaMinor } }, { session });
 }
 
 export async function getLedgerTransactionsForJobReport(jobReportId) {
@@ -98,6 +113,7 @@ export async function postChargeAndInitialPayment(
       ],
       { session }
     );
+    await applyCustomerBalanceDelta(jobReport.customerId, billedAmountMinor, session);
   }
 
   if (receivedAmountMinor > 0) {
@@ -116,6 +132,7 @@ export async function postChargeAndInitialPayment(
       ],
       { session }
     );
+    await applyCustomerBalanceDelta(jobReport.customerId, -receivedAmountMinor, session);
   }
 }
 
@@ -172,6 +189,7 @@ export async function addPayment(jobReportId, { amount, paymentMethod, reference
         { session }
       );
       transaction = created;
+      await applyCustomerBalanceDelta(jobReport.customerId, -amountMinor, session);
 
       await recordAuditEvent(
         {
@@ -180,6 +198,73 @@ export async function addPayment(jobReportId, { amount, paymentMethod, reference
           entityId: transaction._id,
           summary: `Payment of ${formatMinor(amountMinor, jobReport.currencyCode)} recorded for job report ${jobReport.jobReportNumber}`,
           metadata: { jobReportId: jobReport._id, amountMinor, paymentMethod },
+        },
+        actor,
+        session
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return transaction;
+}
+
+// Posts extra billable work on top of an already-submitted job report (e.g.
+// the customer asked for more work during the same visit/booking). This is
+// a distinct CHARGE, not an ADJUSTMENT: an adjustment corrects a wrong
+// original amount (spec 6.4), while this records genuinely new work with
+// its own description, so the ledger shows both as separate line items.
+export async function addCharge(jobReportId, { amount, description }, actor) {
+  assertAdmin(actor);
+  await connectToDatabase();
+
+  const amountMinor = parseDecimalToMinor(amount);
+  if (amountMinor <= 0) {
+    throw new Error("Charge amount must be greater than zero.");
+  }
+
+  const session = await mongoose.startSession();
+  let transaction;
+  try {
+    await session.withTransaction(async () => {
+      const jobReport = await JobReport.findById(jobReportId).session(session);
+      if (!jobReport) {
+        throw new Error("Job report not found.");
+      }
+
+      const transactionNumber = await nextReferenceNumber("transaction", session);
+      const [created] = await LedgerTransaction.create(
+        [
+          {
+            transactionNumber,
+            jobReportId: jobReport._id,
+            bookingId: jobReport.bookingId ?? undefined,
+            customerId: jobReport.customerId ?? undefined,
+            customerSnapshot: {
+              name: jobReport.customerSnapshot?.name,
+              phone: jobReport.customerSnapshot?.phone,
+            },
+            type: LEDGER_TRANSACTION_TYPE.CHARGE,
+            signedAmountMinor: amountMinor,
+            currencyCode: jobReport.currencyCode,
+            description,
+            occurredAt: new Date(),
+            recordedBy: actor.id,
+          },
+        ],
+        { session }
+      );
+      transaction = created;
+      await applyCustomerBalanceDelta(jobReport.customerId, amountMinor, session);
+
+      await recordAuditEvent(
+        {
+          action: AUDIT_ACTION.CHARGE_ADDED,
+          entityType: AUDIT_ENTITY_TYPE.LEDGER_TRANSACTION,
+          entityId: transaction._id,
+          summary: `Charge of ${formatMinor(amountMinor, jobReport.currencyCode)} added for job report ${jobReport.jobReportNumber}: ${description}`,
+          metadata: { jobReportId: jobReport._id, amountMinor, description },
         },
         actor,
         session
@@ -241,6 +326,7 @@ export async function addAdjustment(jobReportId, { newBilledAmount, reason }, ac
         { session }
       );
       transaction = created;
+      await applyCustomerBalanceDelta(jobReport.customerId, delta, session);
 
       await recordAuditEvent(
         {
@@ -301,6 +387,7 @@ export async function recordRefund(jobReportId, { amount, reason, reference }, a
         { session }
       );
       transaction = created;
+      await applyCustomerBalanceDelta(jobReport.customerId, amountMinor, session);
 
       await recordAuditEvent(
         {
@@ -350,6 +437,7 @@ export async function reverseTransactionInternal(original, reason, actor, sessio
     ],
     { session }
   );
+  await applyCustomerBalanceDelta(original.customerId, -original.signedAmountMinor, session);
 
   await recordAuditEvent(
     {

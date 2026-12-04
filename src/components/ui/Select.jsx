@@ -12,14 +12,34 @@ import {
 } from "react";
 import { fieldClasses } from "@/components/ui/field-classes";
 
+function optionFromElement(child, groupLabel) {
+  return {
+    value: child.props.value ?? "",
+    label: child.props.children,
+    disabled: Boolean(child.props.disabled),
+    groupLabel,
+  };
+}
+
+// Flattens direct <option> children (groupLabel: null) and <option>s nested
+// inside <optgroup> children (groupLabel: that group's label) into one flat
+// list the rest of the component already operates on - keyboard nav, the
+// highlighted index, and type-ahead all stay flat-array logic regardless of
+// grouping. A caller that never passes <optgroup> sees every option with
+// groupLabel: null, so existing behavior is unchanged.
 function optionsFromChildren(children) {
-  return Children.toArray(children)
-    .filter((child) => isValidElement(child) && child.type === "option")
-    .map((child) => ({
-      value: child.props.value ?? "",
-      label: child.props.children,
-      disabled: Boolean(child.props.disabled),
-    }));
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement(child)) return [];
+    if (child.type === "option") {
+      return [optionFromElement(child, null)];
+    }
+    if (child.type === "optgroup") {
+      return Children.toArray(child.props.children)
+        .filter((grandchild) => isValidElement(grandchild) && grandchild.type === "option")
+        .map((grandchild) => optionFromElement(grandchild, child.props.label ?? null));
+    }
+    return [];
+  });
 }
 
 // A fully custom dropdown: a visible styled trigger + listbox panel drive the
@@ -256,34 +276,45 @@ export const Select = forwardRef(function Select(
           {options.map((option, index) => {
             const isSelected = option.value === currentValue;
             const isHighlighted = index === highlightedIndex;
+            const previousGroupLabel = index > 0 ? options[index - 1].groupLabel : undefined;
+            const showGroupHeading = option.groupLabel && option.groupLabel !== previousGroupLabel;
             return (
-              <li
-                key={`${option.value}-${index}`}
-                id={`${listboxId}-option-${index}`}
-                role="option"
-                aria-selected={isSelected}
-                aria-disabled={option.disabled}
-                title={typeof option.label === "string" ? option.label : undefined}
-                onMouseEnter={() => setHighlightedIndex(index)}
-                onClick={() => selectOption(option)}
-                className={`flex items-center justify-between gap-2 px-3 py-1.5 ${
-                  option.disabled
-                    ? "cursor-not-allowed text-ink-muted/60"
-                    : "cursor-pointer text-ink"
-                } ${isHighlighted && !option.disabled ? "bg-accent-soft" : ""}`}
-              >
-                <span className={`truncate ${isSelected ? "font-medium text-accent" : ""}`}>{option.label}</span>
-                {isSelected && (
-                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent">
-                    <path
-                      d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+              <li key={`${option.value}-${index}`} role="presentation">
+                {showGroupHeading && (
+                  <div
+                    role="presentation"
+                    className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted"
+                  >
+                    {option.groupLabel}
+                  </div>
                 )}
+                <div
+                  id={`${listboxId}-option-${index}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-disabled={option.disabled}
+                  title={typeof option.label === "string" ? option.label : undefined}
+                  onMouseEnter={() => setHighlightedIndex(index)}
+                  onClick={() => selectOption(option)}
+                  className={`flex items-center justify-between gap-2 px-3 py-1.5 ${
+                    option.disabled
+                      ? "cursor-not-allowed text-ink-muted/60"
+                      : "cursor-pointer text-ink"
+                  } ${isHighlighted && !option.disabled ? "bg-accent-soft" : ""}`}
+                >
+                  <span className={`truncate ${isSelected ? "font-medium text-accent-text" : ""}`}>{option.label}</span>
+                  {isSelected && (
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent-text">
+                      <path
+                        d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </div>
               </li>
             );
           })}

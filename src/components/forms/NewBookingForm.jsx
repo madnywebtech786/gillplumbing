@@ -2,11 +2,12 @@
 
 import { useActionState } from "react";
 import { createBookingAction } from "@/server/actions/bookings";
-import { FieldWrapper, Input, Textarea } from "@/components/ui/FormField";
+import { FieldWrapper, Input, Textarea, Select } from "@/components/ui/FormField";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ErrorState } from "@/components/ui/States";
 import { getTodayDayKey } from "@/lib/dates/business-time";
+import { SERVICE_CATEGORIES } from "@/constants/services";
 
 export function NewBookingForm() {
   const [state, action] = useActionState(createBookingAction, undefined);
@@ -32,7 +33,20 @@ export function NewBookingForm() {
       </FieldWrapper>
 
       <FieldWrapper label="Service type" htmlFor="serviceName">
-        <Input id="serviceName" name="serviceName" placeholder="e.g. Drain cleaning" required />
+        <Select id="serviceName" name="serviceName" required defaultValue="">
+          <option value="" disabled>
+            Select a service
+          </option>
+          {SERVICE_CATEGORIES.map((category) => (
+            <optgroup key={category.label} label={category.label}>
+              {category.services.map((service) => (
+                <option key={service} value={service}>
+                  {service}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Select>
       </FieldWrapper>
 
       <FieldWrapper label="Service description (optional)" htmlFor="serviceDescription">

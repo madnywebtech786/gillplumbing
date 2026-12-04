@@ -18,9 +18,11 @@ function DayButton({ day, modifiers, className, ...buttonProps }) {
 
   const todayClass =
     modifiers.today && !modifiers.selected
-      ? "ring-2 ring-inset ring-accent font-semibold text-accent"
+      ? "ring-2 ring-inset ring-accent font-semibold text-accent-text"
       : "";
-  const selectedClass = modifiers.selected ? "bg-accent text-white hover:bg-accent-hover" : "";
+  const selectedClass = modifiers.selected
+    ? "bg-accent-button text-white hover:bg-accent-button-hover"
+    : "";
 
   return (
     <button

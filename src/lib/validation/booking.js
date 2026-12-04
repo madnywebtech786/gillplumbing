@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { ALL_BOOKING_STATUSES } from "@/constants/statuses";
+import { ALL_SERVICE_NAMES } from "@/constants/services";
 
 export const createBookingSchema = z.object({
   customerName: z.string().trim().min(2, "Customer name is required"),
   customerPhone: z.string().trim().min(5, "Phone number is required"),
   addressLine1: z.string().trim().min(3, "Service address is required"),
   addressCity: z.string().trim().optional().or(z.literal("")),
-  serviceName: z.string().trim().min(2, "Service type is required"),
+  serviceName: z.enum(ALL_SERVICE_NAMES, "Select a valid service type"),
   serviceDescription: z.string().trim().optional().or(z.literal("")),
   scheduledDate: z.string().trim().min(1, "Date is required"),
   scheduledTime: z.string().trim().min(1, "Time is required"),
