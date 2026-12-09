@@ -49,6 +49,8 @@ export const AUDIT_ACTION_DISPLAY = {
   REFUND_RECORDED: { label: "Refund recorded", tone: "warning" },
   ADJUSTMENT_POSTED: { label: "Adjustment posted", tone: "accent" },
   TRANSACTION_REVERSED: { label: "Transaction reversed", tone: "danger" },
+  SALARY_PAYMENT_RECORDED: { label: "Salary payment recorded", tone: "success" },
+  SALARY_CONFIG_UPDATED: { label: "Salary configuration updated", tone: "neutral" },
 };
 
 export const AUDIT_ENTITY_TYPE_DISPLAY = {
@@ -58,5 +60,6 @@ export const AUDIT_ENTITY_TYPE_DISPLAY = {
   BOOKING: "Booking",
   JOB_REPORT: "Job report",
   LEDGER_TRANSACTION: "Ledger transaction",
+  SALARY_PAYMENT: "Salary payment",
   SETTINGS: "Settings",
 };

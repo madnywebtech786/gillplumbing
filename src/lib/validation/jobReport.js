@@ -12,19 +12,19 @@ export const jobReportSchema = z
   .object({
     source: z.enum(ALL_JOB_REPORT_SOURCES),
     bookingId: z.string().trim().optional().or(z.literal("")),
-    customerName: z.string().trim().optional().or(z.literal("")),
-    customerPhone: z.string().trim().optional().or(z.literal("")),
-    customerEmail: z.string().trim().optional().or(z.literal("")),
-    addressLine1: z.string().trim().optional().or(z.literal("")),
-    addressCity: z.string().trim().optional().or(z.literal("")),
+    customerName: z.string().trim().max(200, "Name is too long").optional().or(z.literal("")),
+    customerPhone: z.string().trim().max(30, "Phone number is too long").optional().or(z.literal("")),
+    customerEmail: z.string().trim().max(200, "Email is too long").optional().or(z.literal("")),
+    addressLine1: z.string().trim().max(500, "Address is too long").optional().or(z.literal("")),
+    addressCity: z.string().trim().max(200, "City is too long").optional().or(z.literal("")),
     serviceSnapshot: z.enum(ALL_SERVICE_NAMES, "Select a valid service"),
     workDate: z.string().trim().min(1, "Work date is required"),
-    workSummary: z.string().trim().optional().or(z.literal("")),
-    internalNotes: z.string().trim().optional().or(z.literal("")),
+    workSummary: z.string().trim().max(5000, "Work summary is too long").optional().or(z.literal("")),
+    internalNotes: z.string().trim().max(5000, "Internal notes are too long").optional().or(z.literal("")),
     billedAmount: z.string().trim().optional().or(z.literal("")),
     amountReceived: z.string().trim().optional().or(z.literal("")),
     paymentMethod: z.enum(ALL_PAYMENT_METHODS).optional().or(z.literal("")),
-    paymentReference: z.string().trim().optional().or(z.literal("")),
+    paymentReference: z.string().trim().max(500, "Payment reference is too long").optional().or(z.literal("")),
   })
   .superRefine((data, ctx) => {
     if (data.source === "BOOKING" && !data.bookingId) {
@@ -53,5 +53,5 @@ export const jobReportSchema = z
   });
 
 export const voidJobReportSchema = z.object({
-  voidReason: z.string().trim().min(3, "A reason is required to void a report"),
+  voidReason: z.string().trim().min(3, "A reason is required to void a report").max(500, "Reason is too long"),
 });

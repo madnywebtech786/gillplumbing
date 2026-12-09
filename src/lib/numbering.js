@@ -6,6 +6,7 @@ const PREFIXES = {
   booking: "BKG",
   jobReport: "JOB",
   transaction: "TXN",
+  salaryPayment: "SAL",
 };
 
 // Atomically increments a named counter and returns the next value,

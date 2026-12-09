@@ -57,7 +57,7 @@ export function NewJobReportForm({ bookings, report }) {
       {state?.error && <ErrorState message={state.error} />}
 
       <FieldWrapper label="Job source">
-        <div className="inline-flex rounded-lg border border-border overflow-hidden text-sm">
+        <div className="inline-flex rounded-lg border border-border overflow-hidden text-sm w-fit">
           {[
             { value: JOB_REPORT_SOURCE.BOOKING, label: "Existing booking" },
             { value: JOB_REPORT_SOURCE.MANUAL, label: "Manual / Unbooked Job" },

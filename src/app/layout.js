@@ -17,9 +17,16 @@ export const metadata = {
   title: "Gill Plumbing",
   description: "Gill Plumbing's internal operations tool for inquiries, bookings, job reports, and billing.",
   icons: {
-    icon: "/logo.png",
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    // Sized-down PNGs generated from the full-resolution public/logo.png
+    // (1600x1424, 136KB) - that file is a hero/brand image, not a
+    // browser-tab icon (PRODUCTION_READINESS_PLAN.md §6.2); logo.png
+    // itself is still used wherever the full brand image is wanted.
+    icon: [
+      { url: "/icon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: "/icon-32.png",
+    apple: "/icon-180.png",
   },
 };
 

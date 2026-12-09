@@ -53,6 +53,7 @@ export async function createBookingAction(_prevState, formData) {
   }
 
   revalidatePath("/bookings");
+  revalidatePath("/dashboard");
   redirect(`/bookings/${booking._id.toString()}`);
 }
 
@@ -83,6 +84,7 @@ export async function convertInquiryToBookingAction(inquiryId, _prevState, formD
   revalidatePath("/inquiries");
   revalidatePath(`/inquiries/${inquiryId}`);
   revalidatePath("/bookings");
+  revalidatePath("/dashboard");
   redirect(`/bookings/${booking._id.toString()}`);
 }
 
@@ -111,6 +113,7 @@ export async function rescheduleBookingAction(bookingId, _prevState, formData) {
 
   revalidatePath("/bookings");
   revalidatePath(`/bookings/${bookingId}`);
+  revalidatePath("/dashboard");
   return { success: true };
 }
 
@@ -138,6 +141,7 @@ export async function cancelBookingAction(bookingId, _prevState, formData) {
 
   revalidatePath("/bookings");
   revalidatePath(`/bookings/${bookingId}`);
+  revalidatePath("/dashboard");
   return { success: true };
 }
 
@@ -165,6 +169,7 @@ export async function updateBookingStatusAction(bookingId, _prevState, formData)
 
   revalidatePath("/bookings");
   revalidatePath(`/bookings/${bookingId}`);
+  revalidatePath("/dashboard");
   return { success: true };
 }
 

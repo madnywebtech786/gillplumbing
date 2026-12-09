@@ -2,6 +2,7 @@ import "server-only";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import User from "@/models/User";
 import { hashPassword } from "@/lib/auth/password";
+import { parseDecimalToMinor } from "@/lib/money";
 import { recordAuditEvent } from "@/server/services/auditService";
 import { ROLES } from "@/constants/roles";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "@/constants/statuses";
@@ -73,7 +74,7 @@ export async function setEmployeeActiveStatus(employeeId, isActive, actor) {
   return employee;
 }
 
-export async function updateEmployeeProfile(employeeId, { name, phone }, actor) {
+export async function updateEmployeeProfile(employeeId, { name, phone, salaryType, fixedSalaryAmount }, actor) {
   await connectToDatabase();
 
   const employee = await User.findOne({ _id: employeeId, role: ROLES.EMPLOYEE });
@@ -81,10 +82,28 @@ export async function updateEmployeeProfile(employeeId, { name, phone }, actor) 
     throw new Error("Employee not found.");
   }
 
-  const before = { name: employee.name, phone: employee.phone ?? null };
+  const fixedSalaryAmountMinor =
+    salaryType === "FIXED" && fixedSalaryAmount ? parseDecimalToMinor(fixedSalaryAmount) : undefined;
+
+  const before = {
+    name: employee.name,
+    phone: employee.phone ?? null,
+    salaryType: employee.salaryType ?? "VARIABLE",
+    fixedSalaryAmountMinor: employee.fixedSalaryAmountMinor ?? null,
+  };
+
   employee.name = name;
   employee.phone = phone || undefined;
+  employee.salaryType = salaryType ?? "VARIABLE";
+  employee.fixedSalaryAmountMinor = fixedSalaryAmountMinor;
   await employee.save();
+
+  const after = {
+    name: employee.name,
+    phone: employee.phone ?? null,
+    salaryType: employee.salaryType,
+    fixedSalaryAmountMinor: employee.fixedSalaryAmountMinor ?? null,
+  };
 
   await recordAuditEvent(
     {
@@ -93,7 +112,7 @@ export async function updateEmployeeProfile(employeeId, { name, phone }, actor) 
       entityId: employee._id,
       summary: `Employee ${employee.name} profile updated`,
       before,
-      after: { name: employee.name, phone: employee.phone ?? null },
+      after,
     },
     actor
   );

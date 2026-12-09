@@ -9,6 +9,11 @@ import { nextReferenceNumber } from "@/lib/numbering";
 import { zonedDateTimeToUtc } from "@/lib/dates/business-time";
 import { recordAuditEvent } from "@/server/services/auditService";
 import {
+  sendBookingNotification,
+  notificationEventForStatus,
+  BOOKING_NOTIFICATION_EVENT,
+} from "@/lib/email/sendBookingNotification";
+import {
   AUDIT_ACTION,
   AUDIT_ENTITY_TYPE,
   BOOKING_STATUS,
@@ -95,6 +100,12 @@ export async function createBooking(
     },
     actor
   );
+
+  // Fire-and-forget, after the write has committed - never inside the
+  // write path itself (this function has no transaction, but the same rule
+  // applies below where one exists): an email provider failure must never
+  // affect whether the booking was actually created.
+  sendBookingNotification(BOOKING_NOTIFICATION_EVENT.CREATED, booking);
 
   return booking;
 }
@@ -207,6 +218,13 @@ export async function convertInquiryToBooking(
     await session.endSession();
   }
 
+  // After the transaction has actually committed (session already ended
+  // above), not inside session.withTransaction()'s callback - MongoDB can
+  // still abort and retry that callback internally on a transient write
+  // conflict, which would otherwise risk announcing a booking that never
+  // really committed, or sending the notification twice on retry.
+  sendBookingNotification(BOOKING_NOTIFICATION_EVENT.CREATED, booking);
+
   return booking;
 }
 
@@ -301,6 +319,18 @@ export async function updateBookingStatus(bookingId, { status }, actor) {
     after: { status },
   }, actor);
 
+  // Only CONFIRMED/IN_PROGRESS/COMPLETED/CANCELLED map to a notification
+  // (notificationEventForStatus returns null for SCHEDULED, since moving
+  // back to it isn't an event anyone asked to be notified about) - the UI's
+  // own BookingStatusForm never offers CANCELLED here anyway (it always
+  // routes through cancelBooking below, which requires a reason), but this
+  // still resolves correctly if this function is ever called with it
+  // directly.
+  const notificationEvent = notificationEventForStatus(status);
+  if (notificationEvent) {
+    sendBookingNotification(notificationEvent, booking);
+  }
+
   return booking;
 }
 
@@ -335,6 +365,8 @@ export async function cancelBooking(bookingId, { cancelReason }, actor) {
     summary: `Booking ${booking.bookingNumber} cancelled: ${cancelReason}`,
     metadata: { reason: cancelReason },
   }, actor);
+
+  sendBookingNotification(BOOKING_NOTIFICATION_EVENT.CANCELLED, booking);
 
   return booking;
 }

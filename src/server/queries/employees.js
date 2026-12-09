@@ -6,6 +6,7 @@ import Inquiry from "@/models/Inquiry";
 import JobReport from "@/models/JobReport";
 import LedgerTransaction from "@/models/LedgerTransaction";
 import { listRecentAuditActivityForUser } from "@/server/queries/audit";
+import { getSalaryHistoryForEmployee } from "@/server/queries/salaryPayments";
 import { sumSignedLedgerDeltas } from "@/lib/money";
 import { BUSINESS_CURRENCY_CODE } from "@/lib/dates/business-time";
 import { LEDGER_TRANSACTION_TYPE } from "@/constants/statuses";
@@ -24,6 +25,8 @@ export async function getEmployeesList() {
     phone: employee.phone ?? null,
     isActive: employee.isActive,
     createdAt: employee.createdAt,
+    salaryType: employee.salaryType ?? "VARIABLE",
+    fixedSalaryAmountMinor: employee.fixedSalaryAmountMinor ?? null,
   }));
 }
 
@@ -51,7 +54,7 @@ export async function getEmployeeDetail(employeeId) {
     return null;
   }
 
-  const [bookingsAssigned, inquiriesCreated, jobReports, submittedReportIds, paymentsRecorded, recentActivity] =
+  const [bookingsAssigned, inquiriesCreated, jobReports, submittedReportIds, paymentsRecorded, recentActivity, salaryHistory] =
     await Promise.all([
       Booking.find({ assignedEmployeeIds: employee._id })
         .sort({ scheduledStartAt: -1 })
@@ -70,6 +73,7 @@ export async function getEmployeeDetail(employeeId) {
       // spec 5.7: not necessarily the same as who ultimately owns revenue).
       LedgerTransaction.find({ recordedBy: employee._id, type: LEDGER_TRANSACTION_TYPE.PAYMENT }).lean(),
       listRecentAuditActivityForUser(employee._id),
+      getSalaryHistoryForEmployee(employee._id),
     ]);
 
   const reportIds = submittedReportIds.map((report) => report._id);
@@ -87,12 +91,15 @@ export async function getEmployeeDetail(employeeId) {
   return {
     totalBilledMinor,
     totalPaymentsRecordedMinor,
+    totalSalaryPaidMinor: salaryHistory.reduce((sum, payment) => sum + payment.amountMinor, 0),
     currencyCode: BUSINESS_CURRENCY_CODE,
     id: employee._id.toString(),
     name: employee.name,
     email: employee.email,
     phone: employee.phone ?? null,
     isActive: employee.isActive,
+    salaryType: employee.salaryType ?? "VARIABLE",
+    fixedSalaryAmountMinor: employee.fixedSalaryAmountMinor ?? null,
     createdAt: employee.createdAt,
     lastLoginAt: employee.lastLoginAt ?? null,
     bookingsAssigned: bookingsAssigned.map((booking) => ({
@@ -118,5 +125,6 @@ export async function getEmployeeDetail(employeeId) {
       initialBilledAmountMinor: report.initialBilledAmountMinor ?? 0,
     })),
     recentActivity,
+    salaryHistory,
   };
 }

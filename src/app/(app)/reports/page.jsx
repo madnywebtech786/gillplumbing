@@ -34,6 +34,10 @@ export default async function ReportsPage({ searchParams }) {
       ? `${params?.startDate || "the beginning"} to ${params?.endDate || "now"}`
       : "all time";
 
+  const hasActiveFilters = Boolean(
+    params?.startDate || params?.endDate || params?.employeeId || params?.bookingStatus || params?.jobReportStatus
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -80,14 +84,14 @@ export default async function ReportsPage({ searchParams }) {
             ))}
           </Select>
         </FieldWrapper>
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-        <Link href="/reports">
-          <Button type="button" variant="ghost">
-            Reset filters
-          </Button>
-        </Link>
+        <Button type="submit">Filter</Button>
+        {hasActiveFilters && (
+          <Link href="/reports">
+            <Button type="button" variant="ghost">
+              Reset filters
+            </Button>
+          </Link>
+        )}
       </form>
 
       <p className="text-xs text-ink-muted -mt-2">Showing: {periodLabel}</p>

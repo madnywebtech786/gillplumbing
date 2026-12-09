@@ -41,6 +41,12 @@ export default async function CustomerLedgerDetailPage({ params }) {
           <p className="text-sm text-ink-muted mt-1">
             {customer.phone || "No phone on file"} · {formatAddress(customer.address)}
           </p>
+          <a
+            href={`/api/statements/${customer.customerKey}`}
+            className="text-sm font-medium text-accent-text hover:underline mt-2 inline-block"
+          >
+            Download statement (PDF)
+          </a>
         </div>
         <Card className="text-right">
           <p className="text-sm text-ink-muted">Outstanding balance</p>

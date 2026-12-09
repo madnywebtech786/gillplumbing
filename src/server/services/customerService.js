@@ -13,7 +13,7 @@ export async function findOrCreateCustomerByPhone({ name, phone, email, createdB
   const normalizedPhone = phone?.trim();
 
   if (normalizedPhone) {
-    const existing = await Customer.findOne({ phone: normalizedPhone }).session(session ?? null);
+    const existing = await Customer.findOne({ phone: normalizedPhone }).session(session ?? null).lean();
     if (existing) {
       return existing;
     }

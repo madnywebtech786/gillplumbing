@@ -26,6 +26,7 @@ function revalidateJobReport(jobReportId, customerKey) {
   if (customerKey) {
     revalidatePath(`/ledger/${customerKey}`);
   }
+  revalidatePath("/dashboard");
 }
 
 export async function addPaymentAction(jobReportId, customerKey, _prevState, formData) {

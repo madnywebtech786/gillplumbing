@@ -33,6 +33,7 @@ export async function createInquiryAction(_prevState, formData) {
   }
 
   revalidatePath("/inquiries");
+  revalidatePath("/dashboard");
   redirect(`/inquiries/${inquiry._id.toString()}`);
 }
 
@@ -62,5 +63,6 @@ export async function closeInquiryAction(inquiryId, _prevState, formData) {
 
   revalidatePath("/inquiries");
   revalidatePath(`/inquiries/${inquiryId}`);
+  revalidatePath("/dashboard");
   return { success: true };
 }

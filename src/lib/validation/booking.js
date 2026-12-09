@@ -3,12 +3,12 @@ import { ALL_BOOKING_STATUSES } from "@/constants/statuses";
 import { ALL_SERVICE_NAMES } from "@/constants/services";
 
 export const createBookingSchema = z.object({
-  customerName: z.string().trim().min(2, "Customer name is required"),
-  customerPhone: z.string().trim().min(5, "Phone number is required"),
-  addressLine1: z.string().trim().min(3, "Service address is required"),
-  addressCity: z.string().trim().optional().or(z.literal("")),
+  customerName: z.string().trim().min(2, "Customer name is required").max(200, "Name is too long"),
+  customerPhone: z.string().trim().min(5, "Phone number is required").max(30, "Phone number is too long"),
+  addressLine1: z.string().trim().min(3, "Service address is required").max(500, "Address is too long"),
+  addressCity: z.string().trim().max(200, "City is too long").optional().or(z.literal("")),
   serviceName: z.enum(ALL_SERVICE_NAMES, "Select a valid service type"),
-  serviceDescription: z.string().trim().optional().or(z.literal("")),
+  serviceDescription: z.string().trim().max(5000, "Service description is too long").optional().or(z.literal("")),
   scheduledDate: z.string().trim().min(1, "Date is required"),
   scheduledTime: z.string().trim().min(1, "Time is required"),
   expectedDurationMinutes: z.coerce.number().int().min(15).max(600).optional(),
@@ -19,7 +19,7 @@ export const createBookingSchema = z.object({
       if (!value) return [];
       return Array.isArray(value) ? value : [value];
     }),
-  internalNotes: z.string().trim().optional().or(z.literal("")),
+  internalNotes: z.string().trim().max(5000, "Internal notes are too long").optional().or(z.literal("")),
 });
 
 export const convertInquiryToBookingSchema = createBookingSchema.omit({
@@ -35,7 +35,7 @@ export const rescheduleBookingSchema = z.object({
 });
 
 export const cancelBookingSchema = z.object({
-  cancelReason: z.string().trim().min(3, "A reason is required to cancel a booking"),
+  cancelReason: z.string().trim().min(3, "A reason is required to cancel a booking").max(500, "Reason is too long"),
 });
 
 export const updateBookingStatusSchema = z.object({

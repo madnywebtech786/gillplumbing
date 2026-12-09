@@ -50,7 +50,7 @@ function optionsFromChildren(children) {
 // (defaultValue), matching every current call site - no caller passes
 // value/onChange, so controlled-mode support isn't built until one needs it.
 export const Select = forwardRef(function Select(
-  { className = "", children, defaultValue, disabled, required, name, id, ...props },
+  { className = "", children, defaultValue, disabled, required, name, id, onChange, ...props },
   forwardedRef
 ) {
   const options = useMemo(() => optionsFromChildren(children), [children]);
@@ -225,7 +225,10 @@ export const Select = forwardRef(function Select(
         required={required}
         disabled={disabled}
         defaultValue={defaultValue}
-        onChange={(event) => setCurrentValue(event.target.value)}
+        onChange={(event) => {
+          setCurrentValue(event.target.value);
+          onChange?.(event);
+        }}
         onMouseDown={(event) => {
           // Suppress the native popup; the custom listbox below is what
           // actually drives selection. Focus still lands on this select.

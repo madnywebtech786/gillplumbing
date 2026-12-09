@@ -76,16 +76,20 @@ export async function updateEmployeeAction(employeeId, _prevState, formData) {
     return { error: RATE_LIMIT_ERROR };
   }
 
-  const validatedFields = updateEmployeeSchema.safeParse({
+  const submittedFields = {
     name: formData.get("name"),
     phone: formData.get("phone"),
-  });
+    salaryType: formData.get("salaryType"),
+    fixedSalaryAmount: formData.get("fixedSalaryAmount"),
+  };
 
+  const validatedFields = updateEmployeeSchema.safeParse(submittedFields);
   if (!validatedFields.success) {
-    return { error: validatedFields.error.issues[0]?.message ?? "Invalid input." };
+    return { error: validatedFields.error.issues[0]?.message ?? "Invalid input.", fields: submittedFields };
   }
 
   await updateEmployeeProfile(employeeId, validatedFields.data, admin);
+  revalidatePath("/employees");
   revalidatePath(`/employees/${employeeId}`);
-  return { success: true };
+  redirect(`/employees/${employeeId}`);
 }

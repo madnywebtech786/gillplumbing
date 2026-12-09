@@ -71,7 +71,7 @@ export default async function JobReportDetailPage({ params }) {
               Edit draft
             </Button>
           </Link>
-          <SubmitDraftButton jobReportId={report.id} />
+          <SubmitDraftButton jobReportId={report.id} size="sm" />
           <DeleteDraftButton jobReportId={report.id} />
         </div>
       )}
@@ -86,6 +86,17 @@ export default async function JobReportDetailPage({ params }) {
           <AddAdjustmentDialog jobReportId={report.id} />
           <RecordRefundDialog jobReportId={report.id} />
           <VoidJobReportDialog jobReportId={report.id} />
+        </div>
+      )}
+
+      {report.status !== JOB_REPORT_STATUS.DRAFT && (
+        <div>
+          <a
+            href={`/api/invoices/${report.id}`}
+            className="text-sm font-medium text-accent-text hover:underline"
+          >
+            Download invoice (PDF)
+          </a>
         </div>
       )}
 

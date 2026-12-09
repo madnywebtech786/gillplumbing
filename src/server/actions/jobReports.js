@@ -65,6 +65,17 @@ export async function saveOrSubmitJobReportAction(_prevState, formData) {
   }
 
   revalidatePath("/daily-reports");
+  if (intent === "submit") {
+    revalidatePath("/dashboard");
+    if (report.bookingId) {
+      revalidatePath("/bookings");
+      revalidatePath(`/bookings/${report.bookingId.toString()}`);
+    }
+    if (report.customerId) {
+      revalidatePath("/ledger");
+      revalidatePath(`/ledger/${report.customerId.toString()}`);
+    }
+  }
   redirect(`/daily-reports/${report._id.toString()}`);
 }
 
@@ -88,7 +99,11 @@ export async function updateJobReportDraftAction(jobReportId, _prevState, formDa
 
   revalidatePath("/daily-reports");
   revalidatePath(`/daily-reports/${jobReportId}`);
-  return { success: true };
+  // Redirects back to the detail page instead of returning {success: true} -
+  // this is a full-page form, not a dialog, so there's nowhere to show a
+  // success state in place; landing back on the (now-updated) detail page
+  // is the confirmation.
+  redirect(`/daily-reports/${jobReportId}`);
 }
 
 export async function deleteJobReportDraftAction(jobReportId) {
@@ -107,6 +122,15 @@ export async function submitExistingJobReportAction(jobReportId, _prevState, _fo
     const report = await submitJobReport(jobReportId, {}, actor);
     revalidatePath("/daily-reports");
     revalidatePath(`/daily-reports/${jobReportId}`);
+    revalidatePath("/dashboard");
+    if (report.bookingId) {
+      revalidatePath("/bookings");
+      revalidatePath(`/bookings/${report.bookingId.toString()}`);
+    }
+    if (report.customerId) {
+      revalidatePath("/ledger");
+      revalidatePath(`/ledger/${report.customerId.toString()}`);
+    }
     return { success: true, reportId: report._id.toString() };
   } catch (error) {
     return { error: error.message || "Could not submit job report." };
@@ -123,13 +147,19 @@ export async function voidJobReportAction(jobReportId, _prevState, formData) {
     return { error: validatedFields.error.issues[0]?.message ?? "Invalid input." };
   }
 
+  let report;
   try {
-    await voidJobReport(jobReportId, validatedFields.data, actor);
+    report = await voidJobReport(jobReportId, validatedFields.data, actor);
   } catch (error) {
     return { error: error.message || "Could not void job report." };
   }
 
   revalidatePath("/daily-reports");
   revalidatePath(`/daily-reports/${jobReportId}`);
+  revalidatePath("/dashboard");
+  if (report.customerId) {
+    revalidatePath("/ledger");
+    revalidatePath(`/ledger/${report.customerId.toString()}`);
+  }
   return { success: true };
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
 import { getJobReportDetailForActor } from "@/server/queries/jobReports";
@@ -21,7 +22,10 @@ export default async function EditJobReportPage({ params }) {
   const bookings = await getBookingsListForActor(actor);
 
   return (
-    <div className="max-w-lg mx-auto">
+    <div className="max-w-lg mx-auto flex flex-col gap-4">
+      <Link href={`/daily-reports/${report.id}`} className="text-sm text-ink-muted hover:text-ink">
+        ← Back to job report
+      </Link>
       <Card>
         <CardHeader title="Edit draft" description={report.jobReportNumber} />
         <NewJobReportForm bookings={bookings} report={report} />

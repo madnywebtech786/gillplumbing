@@ -42,13 +42,22 @@ async function AdminDashboard({ autoOpenOverview }) {
         <TodaysOverviewModal autoOpen={autoOpenOverview} role={ROLES.ADMIN} data={data} />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         <StatCard label="Today's bookings" value={data.todaysBookingsCount} />
         <StatCard label="Today's completed jobs" value={data.todaysCompletedJobsCount} hint="Submitted reports" />
         <StatCard label="New inquiries today" value={data.newInquiriesTodayCount} />
         <StatCard label="Billed today" value={formatMinor(data.totalBilledTodayMinor, data.currencyCode)} />
-        <StatCard label="Collected today" value={formatMinor(data.totalCollectedTodayMinor, data.currencyCode)} />
-        <StatCard label="Outstanding balance" value={formatMinor(data.totalOutstandingMinor, data.currencyCode)} hint="All open job reports" />
+        <StatCard
+          className="lg:col-span-2"
+          label="Collected today"
+          value={formatMinor(data.totalCollectedTodayMinor, data.currencyCode)}
+        />
+        <StatCard
+          className="lg:col-span-2"
+          label="Outstanding balance"
+          value={formatMinor(data.totalOutstandingMinor, data.currencyCode)}
+          hint="All open job reports"
+        />
       </div>
 
       <Card className="mt-6">

@@ -22,9 +22,9 @@ export function CardHeader({ title, description, action }) {
   );
 }
 
-export function StatCard({ label, value, hint }) {
+export function StatCard({ label, value, hint, className = "" }) {
   return (
-    <Card className="border-l-4 border-l-accent">
+    <Card className={`border-l-4 border-l-accent ${className}`}>
       <p className="text-sm font-medium text-brand-red">{label}</p>
       <p className="font-display text-3xl font-semibold text-accent-text mt-2">
         {value}

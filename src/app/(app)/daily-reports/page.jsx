@@ -12,7 +12,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { JOB_REPORT_STATUS_DISPLAY } from "@/lib/status-display";
 import { formatMinor } from "@/lib/money";
 import { getTodayDayKey, formatDateTimeInBusinessZone } from "@/lib/dates/business-time";
-import { ALL_JOB_REPORT_STATUSES, ALL_JOB_REPORT_SOURCES } from "@/constants/statuses";
+import { ALL_JOB_REPORT_STATUSES, ALL_JOB_REPORT_SOURCES, JOB_REPORT_STATUS } from "@/constants/statuses";
 import { ROLES } from "@/constants/roles";
 
 export default async function DailyReportsPage({ searchParams }) {
@@ -71,6 +71,9 @@ async function AdminJobReportsView({ actor, params }) {
     source: params?.source || undefined,
   };
   const reports = await getJobReportsListForActor(actor, filters);
+  const hasActiveFilters = Boolean(
+    params?.employeeId || params?.date || params?.status || params?.source
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -118,14 +121,14 @@ async function AdminJobReportsView({ actor, params }) {
             ))}
           </Select>
         </FieldWrapper>
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-        <Link href="/daily-reports">
-          <Button type="button" variant="ghost">
-            Reset filters
-          </Button>
-        </Link>
+        <Button type="submit">Filter</Button>
+        {hasActiveFilters && (
+          <Link href="/daily-reports">
+            <Button type="button" variant="ghost">
+              Reset filters
+            </Button>
+          </Link>
+        )}
       </form>
 
       <JobReportsTable reports={reports} showEmployee />
@@ -156,7 +159,17 @@ function JobReportsTable({ reports, showEmployee = false }) {
               <TableCell>{report.customerName}</TableCell>
               <TableCell>{report.serviceSnapshot}</TableCell>
               <TableCell>{formatDateTimeInBusinessZone(new Date(`${report.workDate}T00:00:00Z`), "PP")}</TableCell>
-              <TableCell>{formatMinor(report.initialBilledAmountMinor, report.currencyCode)}</TableCell>
+              <TableCell>
+                {formatMinor(
+                  report.status === JOB_REPORT_STATUS.DRAFT
+                    ? report.draftBilledAmountMinor
+                    : report.initialBilledAmountMinor,
+                  report.currencyCode
+                )}
+                {report.status === JOB_REPORT_STATUS.DRAFT && (
+                  <span className="text-xs text-ink-muted ml-1">(draft)</span>
+                )}
+              </TableCell>
               <TableCell>
                 <Badge tone={JOB_REPORT_STATUS_DISPLAY[report.status]?.tone}>
                   {JOB_REPORT_STATUS_DISPLAY[report.status]?.label}
