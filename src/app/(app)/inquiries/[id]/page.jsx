@@ -6,9 +6,11 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CloseInquiryDialog } from "@/components/forms/CloseInquiryDialog";
+import { DeleteInquiryDialog } from "@/components/forms/DeleteInquiryDialog";
 import { INQUIRY_STATUS_DISPLAY } from "@/lib/status-display";
 import { formatDateTimeInBusinessZone } from "@/lib/dates/business-time";
 import { INQUIRY_STATUS } from "@/constants/statuses";
+import { ROLES } from "@/constants/roles";
 
 export default async function InquiryDetailPage({ params }) {
   const actor = await requireUser();
@@ -21,6 +23,10 @@ export default async function InquiryDetailPage({ params }) {
 
   const canTakeAction =
     inquiry.status !== INQUIRY_STATUS.CONVERTED && inquiry.status !== INQUIRY_STATUS.CLOSED;
+  // Mirrors inquiryService.deleteInquiry's own guard (admin-only, not
+  // CONVERTED) - shown only when the action would actually succeed, rather
+  // than offering a button that's guaranteed to fail server-side.
+  const canDelete = actor.role === ROLES.ADMIN && inquiry.status !== INQUIRY_STATUS.CONVERTED;
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl mx-auto">
@@ -43,12 +49,17 @@ export default async function InquiryDetailPage({ params }) {
         </Badge>
       </div>
 
-      {canTakeAction && (
-        <div className="flex gap-2">
-          <Link href={`/bookings/new?inquiryId=${inquiry.id}`}>
-            <Button>Convert to booking</Button>
-          </Link>
-          <CloseInquiryDialog inquiryId={inquiry.id} />
+      {(canTakeAction || canDelete) && (
+        <div className="flex flex-wrap gap-2">
+          {canTakeAction && (
+            <>
+              <Link href={`/bookings/new?inquiryId=${inquiry.id}`}>
+                <Button>Convert to booking</Button>
+              </Link>
+              <CloseInquiryDialog inquiryId={inquiry.id} />
+            </>
+          )}
+          {canDelete && <DeleteInquiryDialog inquiryId={inquiry.id} />}
         </div>
       )}
 

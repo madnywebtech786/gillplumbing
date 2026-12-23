@@ -1,16 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useActionState } from "react";
 import { createBookingAction } from "@/server/actions/bookings";
 import { FieldWrapper, Input, Textarea, Select } from "@/components/ui/FormField";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ErrorState } from "@/components/ui/States";
 import { getTodayDayKey } from "@/lib/dates/business-time";
-import { SERVICE_CATEGORIES } from "@/constants/services";
+import { SERVICE_CATEGORIES, OTHER_SERVICE_VALUE } from "@/constants/services";
 
 export function NewBookingForm() {
   const [state, action] = useActionState(createBookingAction, undefined);
+  const [serviceName, setServiceName] = useState("");
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -33,7 +34,13 @@ export function NewBookingForm() {
       </FieldWrapper>
 
       <FieldWrapper label="Service type" htmlFor="serviceName">
-        <Select id="serviceName" name="serviceName" required defaultValue="">
+        <Select
+          id="serviceName"
+          name="serviceName"
+          required
+          defaultValue=""
+          onChange={(event) => setServiceName(event.target.value)}
+        >
           <option value="" disabled>
             Select a service
           </option>
@@ -46,8 +53,20 @@ export function NewBookingForm() {
               ))}
             </optgroup>
           ))}
+          <option value={OTHER_SERVICE_VALUE}>Other (type your own)</option>
         </Select>
       </FieldWrapper>
+
+      {serviceName === OTHER_SERVICE_VALUE && (
+        <FieldWrapper label="Service name" htmlFor="serviceNameOther">
+          <Input
+            id="serviceNameOther"
+            name="serviceNameOther"
+            placeholder="Describe the service performed"
+            required
+          />
+        </FieldWrapper>
+      )}
 
       <FieldWrapper label="Service description (optional)" htmlFor="serviceDescription">
         <Textarea id="serviceDescription" name="serviceDescription" rows={2} />

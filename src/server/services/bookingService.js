@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import Booking from "@/models/Booking";
 import Inquiry from "@/models/Inquiry";
+import JobReport from "@/models/JobReport";
 import User from "@/models/User";
 import { findOrCreateCustomerByPhone } from "@/server/services/customerService";
 import { nextReferenceNumber } from "@/lib/numbering";
@@ -410,4 +411,53 @@ export async function assignEmployeesToBooking(bookingId, { assignedEmployeeIds 
   }, actor);
 
   return booking;
+}
+
+// Hard delete, admin-only - only offered for a booking with no financial or
+// relational footprint yet: still SCHEDULED (no work may have started -
+// cancelBooking covers every later status instead), no JobReport (draft or
+// submitted) referencing it, and not converted from an inquiry (that
+// inquiry's convertedBookingId and its "View booking" link, plus this
+// booking's own inquiryId-driven "Converted from inquiry" link, would
+// otherwise dangle - see getBookingDetailForActor/InquiryDetailPage).
+export async function deleteBooking(bookingId, actor) {
+  // Defense-in-depth: the calling Server Action already enforces this via
+  // requireAdmin(), but the service re-checks so a future caller cannot
+  // skip it by calling the service directly (same pattern as
+  // assignEmployeesToBooking above).
+  if (actor.role !== ROLES.ADMIN) {
+    throw new Error("Forbidden: admin access required");
+  }
+
+  await connectToDatabase();
+
+  const booking = await Booking.findById(bookingId);
+  if (!booking) {
+    throw new Error("Booking not found.");
+  }
+
+  if (booking.status !== BOOKING_STATUS.SCHEDULED) {
+    throw new Error("Only a scheduled booking can be deleted.");
+  }
+
+  if (booking.inquiryId) {
+    throw new Error("A booking converted from an inquiry cannot be deleted.");
+  }
+
+  const hasJobReport = await JobReport.exists({ bookingId: booking._id });
+  if (hasJobReport) {
+    throw new Error("A booking with a job report cannot be deleted.");
+  }
+
+  await Booking.deleteOne({ _id: bookingId });
+
+  await recordAuditEvent(
+    {
+      action: AUDIT_ACTION.BOOKING_DELETED,
+      entityType: AUDIT_ENTITY_TYPE.BOOKING,
+      entityId: booking._id,
+      summary: `Booking ${booking.bookingNumber} deleted`,
+    },
+    actor
+  );
 }

@@ -28,6 +28,7 @@ function readJobReportFields(formData) {
     addressLine1: formData.get("addressLine1") ?? undefined,
     addressCity: formData.get("addressCity") ?? undefined,
     serviceSnapshot: formData.get("serviceSnapshot") ?? undefined,
+    serviceSnapshotOther: formData.get("serviceSnapshotOther") ?? undefined,
     workDate: formData.get("workDate") ?? undefined,
     workSummary: formData.get("workSummary") ?? undefined,
     internalNotes: formData.get("internalNotes") ?? undefined,

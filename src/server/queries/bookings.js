@@ -2,6 +2,7 @@ import "server-only";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import Booking from "@/models/Booking";
 import Inquiry from "@/models/Inquiry";
+import JobReport from "@/models/JobReport";
 import { ROLES } from "@/constants/roles";
 import { BOOKING_STATUS } from "@/constants/statuses";
 import { paginate } from "@/lib/pagination";
@@ -142,10 +143,21 @@ export async function getBookingDetailForActor(bookingId, actor) {
     }
   }
 
+  // Lets the page decide whether to offer Delete without duplicating
+  // bookingService.deleteBooking's own guard logic (SCHEDULED, no job
+  // report, not converted from an inquiry) - uses the booking's real
+  // inquiryId, not the possibly-nulled-out serialized.inquiryId above,
+  // since deletability depends on whether it came from a conversion at
+  // all, not on whether this particular viewer can see that inquiry.
+  const hasJobReport = await JobReport.exists({ bookingId: booking._id });
+  const canDelete =
+    booking.status === BOOKING_STATUS.SCHEDULED && !booking.inquiryId && !hasJobReport;
+
   return {
     ...serialized,
     internalNotes: booking.internalNotes ?? null,
     address: booking.serviceAddressSnapshot ?? null,
+    canDelete,
     history: (booking.history ?? []).map((event) => ({
       type: event.type,
       summary: event.summary,

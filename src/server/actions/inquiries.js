@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth/dal";
+import { requireUser, requireAdmin } from "@/lib/auth/dal";
 import { createInquirySchema, closeInquirySchema } from "@/lib/validation/inquiry";
 import {
   createInquiry,
   closeInquiry,
+  deleteInquiry,
   getInquiryForActor,
 } from "@/server/services/inquiryService";
 
@@ -65,4 +66,18 @@ export async function closeInquiryAction(inquiryId, _prevState, formData) {
   revalidatePath(`/inquiries/${inquiryId}`);
   revalidatePath("/dashboard");
   return { success: true };
+}
+
+export async function deleteInquiryAction(inquiryId, _prevState, _formData) {
+  const actor = await requireAdmin();
+
+  try {
+    await deleteInquiry(inquiryId, actor);
+  } catch (error) {
+    return { error: error.message || "Could not delete inquiry." };
+  }
+
+  revalidatePath("/inquiries");
+  revalidatePath("/dashboard");
+  redirect("/inquiries");
 }

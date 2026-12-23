@@ -18,6 +18,7 @@ import {
   cancelBooking,
   updateBookingStatus,
   assignEmployeesToBooking,
+  deleteBooking,
   getBookingForActor,
 } from "@/server/services/bookingService";
 
@@ -28,6 +29,11 @@ function parseBookingFields(formData) {
     addressLine1: formData.get("addressLine1"),
     addressCity: formData.get("addressCity"),
     serviceName: formData.get("serviceName"),
+    // serviceNameOther's <Input> only mounts when "Other" is selected, so
+    // formData.get() returns null (field absent from the DOM), not "" -
+    // Zod's .optional() only accepts undefined, so this must be normalized
+    // the same way jobReports.js's readJobReportFields already documents.
+    serviceNameOther: formData.get("serviceNameOther") ?? undefined,
     serviceDescription: formData.get("serviceDescription"),
     scheduledDate: formData.get("scheduledDate"),
     scheduledTime: formData.get("scheduledTime"),
@@ -62,6 +68,7 @@ export async function convertInquiryToBookingAction(inquiryId, _prevState, formD
 
   const validatedFields = convertInquiryToBookingSchema.safeParse({
     serviceName: formData.get("serviceName"),
+    serviceNameOther: formData.get("serviceNameOther") ?? undefined,
     serviceDescription: formData.get("serviceDescription"),
     scheduledDate: formData.get("scheduledDate"),
     scheduledTime: formData.get("scheduledTime"),
@@ -198,4 +205,18 @@ export async function assignEmployeesAction(bookingId, _prevState, formData) {
   revalidatePath("/bookings");
   revalidatePath(`/bookings/${bookingId}`);
   return { success: true };
+}
+
+export async function deleteBookingAction(bookingId, _prevState, _formData) {
+  const actor = await requireAdmin();
+
+  try {
+    await deleteBooking(bookingId, actor);
+  } catch (error) {
+    return { error: error.message || "Could not delete booking." };
+  }
+
+  revalidatePath("/bookings");
+  revalidatePath("/dashboard");
+  redirect("/bookings");
 }

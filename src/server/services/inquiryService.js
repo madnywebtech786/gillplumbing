@@ -7,6 +7,8 @@ import { recordAuditEvent } from "@/server/services/auditService";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, INQUIRY_STATUS } from "@/constants/statuses";
 import { ROLES } from "@/constants/roles";
 
+const DELETABLE_INQUIRY_STATUSES = [INQUIRY_STATUS.NEW, INQUIRY_STATUS.FOLLOW_UP, INQUIRY_STATUS.CLOSED];
+
 export async function createInquiry(
   { customerName, customerPhone, addressLine1, addressCity, callSummary },
   actor
@@ -157,4 +159,44 @@ export async function setInquiryFollowUp(inquiryId, followUpAt, actor) {
   );
 
   return inquiry;
+}
+
+// Hard delete, admin-only - only offered for an inquiry that hasn't become
+// a real, referenced record yet. A CONVERTED inquiry is excluded because
+// deleting it would leave its booking's "Converted from inquiry" link
+// (bookingService.convertInquiryToBooking sets Booking.inquiryId) and its
+// own convertedBookingId cross-reference dangling. NEW/FOLLOW_UP/CLOSED are
+// all fine to remove - closing already marks "this went nowhere," and
+// nothing else in the system references an inquiry by ID at that point.
+export async function deleteInquiry(inquiryId, actor) {
+  // Defense-in-depth: the calling Server Action already enforces this via
+  // requireAdmin(), but the service re-checks so a future caller cannot
+  // skip it by calling the service directly (same pattern as
+  // bookingService.assignEmployeesToBooking).
+  if (actor.role !== ROLES.ADMIN) {
+    throw new Error("Forbidden: admin access required");
+  }
+
+  await connectToDatabase();
+
+  const inquiry = await Inquiry.findById(inquiryId);
+  if (!inquiry) {
+    throw new Error("Inquiry not found.");
+  }
+
+  if (!DELETABLE_INQUIRY_STATUSES.includes(inquiry.status)) {
+    throw new Error("A converted inquiry cannot be deleted.");
+  }
+
+  await Inquiry.deleteOne({ _id: inquiryId });
+
+  await recordAuditEvent(
+    {
+      action: AUDIT_ACTION.INQUIRY_DELETED,
+      entityType: AUDIT_ENTITY_TYPE.INQUIRY,
+      entityId: inquiry._id,
+      summary: `Inquiry ${inquiry.inquiryNumber} deleted`,
+    },
+    actor
+  );
 }

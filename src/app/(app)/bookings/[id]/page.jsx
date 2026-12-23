@@ -7,6 +7,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { RescheduleBookingDialog } from "@/components/forms/RescheduleBookingDialog";
 import { CancelBookingDialog } from "@/components/forms/CancelBookingDialog";
+import { DeleteBookingDialog } from "@/components/forms/DeleteBookingDialog";
 import { BookingStatusForm } from "@/components/forms/BookingStatusForm";
 import { AssignEmployeesDialog } from "@/components/forms/AssignEmployeesDialog";
 import { BOOKING_STATUS_DISPLAY } from "@/lib/status-display";
@@ -80,6 +81,9 @@ export default async function BookingDetailPage({ params }) {
             />
           )}
           <CancelBookingDialog bookingId={booking.id} />
+          {actor.role === ROLES.ADMIN && booking.canDelete && (
+            <DeleteBookingDialog bookingId={booking.id} />
+          )}
         </div>
       )}
 

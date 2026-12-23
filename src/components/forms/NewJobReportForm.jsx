@@ -11,11 +11,21 @@ import { saveOrSubmitJobReportAction, updateJobReportDraftAction } from "@/serve
 import { getTodayDayKey } from "@/lib/dates/business-time";
 import { JOB_REPORT_SOURCE } from "@/constants/statuses";
 import { ALL_PAYMENT_METHODS } from "@/constants/payment-methods";
-import { SERVICE_CATEGORIES } from "@/constants/services";
+import { ALL_SERVICE_NAMES, SERVICE_CATEGORIES, OTHER_SERVICE_VALUE } from "@/constants/services";
 
 function minorToDecimalString(amountMinor) {
   if (!amountMinor) return "";
   return (amountMinor / 100).toFixed(2);
+}
+
+// A saved draft's serviceSnapshot can itself be free text from a prior
+// "Other" submission, not just a catalog name - the dropdown must default
+// to the Other sentinel (with the text field pre-filled) rather than
+// silently matching no option when that happens.
+function resolveInitialServiceSnapshot(value) {
+  if (!value) return { select: "", other: "" };
+  if (ALL_SERVICE_NAMES.includes(value)) return { select: value, other: "" };
+  return { select: OTHER_SERVICE_VALUE, other: value };
 }
 
 function IntentButtons() {
@@ -51,6 +61,14 @@ export function NewJobReportForm({ bookings, report }) {
   const [source, setSource] = useState(
     fields?.source ?? report?.source ?? JOB_REPORT_SOURCE.BOOKING
   );
+  // fields.serviceSnapshot (error retry) is already the raw dropdown value
+  // (catalog name or the Other sentinel) with fields.serviceSnapshotOther
+  // alongside it, so only report.serviceSnapshot (a loaded draft's plain
+  // resolved string) needs resolving back into {select, other} shape.
+  const initialServiceSnapshot = fields
+    ? { select: fields.serviceSnapshot ?? "", other: fields.serviceSnapshotOther ?? "" }
+    : resolveInitialServiceSnapshot(report?.serviceSnapshot);
+  const [serviceSnapshot, setServiceSnapshot] = useState(initialServiceSnapshot.select);
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -146,7 +164,8 @@ export function NewJobReportForm({ bookings, report }) {
           id="serviceSnapshot"
           name="serviceSnapshot"
           required
-          defaultValue={fields?.serviceSnapshot ?? report?.serviceSnapshot ?? ""}
+          defaultValue={initialServiceSnapshot.select}
+          onChange={(event) => setServiceSnapshot(event.target.value)}
         >
           <option value="" disabled>
             Select a service
@@ -160,8 +179,21 @@ export function NewJobReportForm({ bookings, report }) {
               ))}
             </optgroup>
           ))}
+          <option value={OTHER_SERVICE_VALUE}>Other (type your own)</option>
         </Select>
       </FieldWrapper>
+
+      {serviceSnapshot === OTHER_SERVICE_VALUE && (
+        <FieldWrapper label="Service name" htmlFor="serviceSnapshotOther">
+          <Input
+            id="serviceSnapshotOther"
+            name="serviceSnapshotOther"
+            placeholder="Describe the service performed"
+            defaultValue={initialServiceSnapshot.other}
+            required
+          />
+        </FieldWrapper>
+      )}
 
       <FieldWrapper label="Work date" htmlFor="workDate">
         <DatePicker

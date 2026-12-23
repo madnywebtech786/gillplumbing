@@ -45,3 +45,10 @@ export const SERVICE_CATEGORIES = [
 ];
 
 export const ALL_SERVICE_NAMES = SERVICE_CATEGORIES.flatMap((category) => category.services);
+
+// Sentinel dropdown value for "performed a service not in the catalog" -
+// never stored; forms collect free text alongside it and the resolved text
+// is what actually gets validated/saved as serviceName/serviceSnapshot (see
+// the withResolvedServiceName helpers in booking.js/jobReport.js's
+// validation schemas).
+export const OTHER_SERVICE_VALUE = "__OTHER__";
