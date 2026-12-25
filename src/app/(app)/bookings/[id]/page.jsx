@@ -29,7 +29,7 @@ export default async function BookingDetailPage({ params }) {
     actor.role === ROLES.ADMIN ? await getActiveEmployeesForAssignment() : [];
 
   return (
-    <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
       <Link href="/bookings" className="text-sm text-ink-muted hover:text-ink">
         ← Back to bookings
       </Link>

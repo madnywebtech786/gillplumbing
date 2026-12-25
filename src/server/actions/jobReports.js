@@ -11,6 +11,8 @@ import {
   createAndSubmitJobReport,
   submitJobReport,
   voidJobReport,
+  deleteJobReport,
+  getJobReportForActor,
 } from "@/server/services/jobReportService";
 
 // formData.get() returns null for a field with no matching input in the
@@ -163,4 +165,34 @@ export async function voidJobReportAction(jobReportId, _prevState, formData) {
     revalidatePath(`/ledger/${report.customerId.toString()}`);
   }
   return { success: true };
+}
+
+export async function deleteJobReportAction(jobReportId, _prevState, _formData) {
+  const actor = await requireAdmin();
+
+  // Captured before the delete, which hard-removes the report itself -
+  // there is nothing left afterward to read bookingId/customerId back off
+  // of, unlike voidJobReportAction above which can revalidate from its
+  // still-existing returned report.
+  const existing = await getJobReportForActor(jobReportId, actor);
+  const bookingId = existing?.bookingId?.toString();
+  const customerId = existing?.customerId?.toString();
+
+  try {
+    await deleteJobReport(jobReportId, actor);
+  } catch (error) {
+    return { error: error.message || "Could not delete job report." };
+  }
+
+  revalidatePath("/daily-reports");
+  revalidatePath("/dashboard");
+  if (bookingId) {
+    revalidatePath("/bookings");
+    revalidatePath(`/bookings/${bookingId}`);
+  }
+  if (customerId) {
+    revalidatePath("/ledger");
+    revalidatePath(`/ledger/${customerId}`);
+  }
+  redirect("/daily-reports");
 }

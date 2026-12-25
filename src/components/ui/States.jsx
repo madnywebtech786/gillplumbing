@@ -117,9 +117,11 @@ export function DashboardSkeleton({ statCards = 6 }) {
 
 // Mirrors a detail page's back-link + header + stacked dl/dd Cards shape
 // (booking/inquiry/employee/job-report/ledger-customer detail pages).
-export function DetailSkeleton({ sections = 3 }) {
+// maxWidth must match the real page's own container class, or the skeleton
+// swaps to real content at a different width and the page jumps.
+export function DetailSkeleton({ sections = 3, maxWidth = "max-w-2xl" }) {
   return (
-    <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+    <div className={`flex flex-col gap-6 ${maxWidth} mx-auto`}>
       <Shimmer className="h-4 w-32" />
 
       <div className="flex items-start justify-between gap-4">

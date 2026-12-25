@@ -29,7 +29,7 @@ export default async function InquiryDetailPage({ params }) {
   const canDelete = actor.role === ROLES.ADMIN && inquiry.status !== INQUIRY_STATUS.CONVERTED;
 
   return (
-    <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
       <Link href="/inquiries" className="text-sm text-ink-muted hover:text-ink">
         ← Back to inquiries
       </Link>

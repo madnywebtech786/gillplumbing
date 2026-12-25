@@ -9,6 +9,7 @@ import { Table, TableHead, TableBody, TableRow, TableCell, TableEmptyState } fro
 import { SubmitDraftButton } from "@/components/forms/SubmitDraftButton";
 import { DeleteDraftButton } from "@/components/forms/DeleteDraftButton";
 import { VoidJobReportDialog } from "@/components/forms/VoidJobReportDialog";
+import { DeleteJobReportDialog } from "@/components/forms/DeleteJobReportDialog";
 import { AddPaymentDialog } from "@/components/forms/AddPaymentDialog";
 import { AddAdjustmentDialog } from "@/components/forms/AddAdjustmentDialog";
 import { RecordRefundDialog } from "@/components/forms/RecordRefundDialog";
@@ -39,7 +40,7 @@ export default async function JobReportDetailPage({ params }) {
   const isAdmin = actor.role === ROLES.ADMIN;
 
   return (
-    <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
       <Link href="/daily-reports" className="text-sm text-ink-muted hover:text-ink">
         ← Back to job reports
       </Link>
@@ -86,6 +87,13 @@ export default async function JobReportDetailPage({ params }) {
           <AddAdjustmentDialog jobReportId={report.id} />
           <RecordRefundDialog jobReportId={report.id} />
           <VoidJobReportDialog jobReportId={report.id} />
+          <DeleteJobReportDialog jobReportId={report.id} />
+        </div>
+      )}
+
+      {isAdmin && report.status === JOB_REPORT_STATUS.VOIDED && (
+        <div className="flex flex-wrap items-end gap-2">
+          <DeleteJobReportDialog jobReportId={report.id} />
         </div>
       )}
 

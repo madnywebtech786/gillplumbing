@@ -27,7 +27,11 @@ function assertAdmin(actor) {
 // customerBalances.js) has no Customer document to update against, so this
 // is a no-op for it; that path never reaches here today since
 // findOrCreateCustomerByPhone always links a real Customer.
-async function applyCustomerBalanceDelta(customerId, deltaMinor, session) {
+//
+// Exported (not just used internally) so jobReportService.deleteJobReport
+// can apply the exact inverse of every LedgerTransaction delta it removes,
+// reusing this instead of duplicating the one-line Customer.updateOne.
+export async function applyCustomerBalanceDelta(customerId, deltaMinor, session) {
   if (!customerId || deltaMinor === 0) {
     return;
   }
